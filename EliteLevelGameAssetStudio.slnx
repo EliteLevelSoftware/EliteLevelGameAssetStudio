@@ -1,0 +1,29 @@
+<Solution>
+  <Folder Name="/external/" />
+  <Folder Name="/external/EliteLevelDiscfolio/" />
+  <Folder Name="/external/EliteLevelDiscfolio/src/">
+    <Project Path="external/EliteLevelDiscfolio/src/EliteLevel.Avalonia/EliteLevel.Avalonia.csproj" />
+    <Project Path="external/EliteLevelDiscfolio/src/EliteLevel.Disc.Core/EliteLevel.Disc.Core.csproj" />
+  </Folder>
+  <Folder Name="/plugins/">
+    <Project Path="plugins/EliteLevel.AssetStudio.Plugins.Diablo3/EliteLevel.AssetStudio.Plugins.Diablo3.csproj" />
+    <Project Path="plugins/EliteLevel.AssetStudio.Plugins.Eurocom/EliteLevel.AssetStudio.Plugins.Eurocom.csproj" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/EliteLevel.AssetStudio.App/EliteLevel.AssetStudio.App.csproj" />
+    <Project Path="src/EliteLevel.AssetStudio.Cli/EliteLevel.AssetStudio.Cli.csproj" />
+    <Project Path="src/EliteLevel.AssetStudio.Core/EliteLevel.AssetStudio.Core.csproj" />
+    <Project Path="src/EliteLevel.AssetStudio.Geometry/EliteLevel.AssetStudio.Geometry.csproj" />
+    <Project Path="src/EliteLevel.AssetStudio.PluginApi/EliteLevel.AssetStudio.PluginApi.csproj" />
+    <Project Path="src/EliteLevel.AssetStudio.Rendering/EliteLevel.AssetStudio.Rendering.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/EliteLevel.AssetStudio.App.Tests/EliteLevel.AssetStudio.App.Tests.csproj" />
+    <Project Path="tests/EliteLevel.AssetStudio.Cli.Tests/EliteLevel.AssetStudio.Cli.Tests.csproj" />
+    <Project Path="tests/EliteLevel.AssetStudio.Core.Tests/EliteLevel.AssetStudio.Core.Tests.csproj" />
+    <Project Path="tests/EliteLevel.AssetStudio.Plugins.Diablo3.Tests/EliteLevel.AssetStudio.Plugins.Diablo3.Tests.csproj" />
+    <Project Path="tests/EliteLevel.AssetStudio.Plugins.Eurocom.Tests/EliteLevel.AssetStudio.Plugins.Eurocom.Tests.csproj" />
+    <Project Path="tests/EliteLevel.AssetStudio.Rendering.Tests/EliteLevel.AssetStudio.Rendering.Tests.csproj" />
+    <Project Path="tests/EliteLevel.AssetStudio.TestPlugin/EliteLevel.AssetStudio.TestPlugin.csproj" />
+  </Folder>
+</Solution>

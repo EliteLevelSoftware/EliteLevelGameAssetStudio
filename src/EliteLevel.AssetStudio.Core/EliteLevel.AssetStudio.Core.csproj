@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>EliteLevel.AssetStudio.Core</RootNamespace>
+    <AssemblyName>EliteLevel.AssetStudio.Core</AssemblyName>
+    <Description>Host for mounting, detection, plugin loading, the asset index, and raw export.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\EliteLevel.AssetStudio.Geometry\EliteLevel.AssetStudio.Geometry.csproj" />
+    <ProjectReference Include="..\EliteLevel.AssetStudio.PluginApi\EliteLevel.AssetStudio.PluginApi.csproj" />
+    <ProjectReference Include="..\..\external\EliteLevelDiscfolio\src\EliteLevel.Disc.Core\EliteLevel.Disc.Core.csproj" />
+    <ProjectReference Include="..\..\external\EliteLevelDiscfolio\src\EliteLevel.Paths\EliteLevel.Paths.csproj" />
+  </ItemGroup>
+</Project>

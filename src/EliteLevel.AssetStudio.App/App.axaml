@@ -1,0 +1,97 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="EliteLevel.AssetStudio.App.App"
+             RequestedThemeVariant="Dark">
+  <Application.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceInclude Source="avares://EliteLevel.Avalonia/Themes/EliteLevel.Theme.axaml"/>
+      </ResourceDictionary.MergedDictionaries>
+      <LinearGradientBrush x:Key="ElGradGoldButtonHover" StartPoint="0%,0%" EndPoint="100%,100%">
+        <GradientStop Offset="0" Color="{StaticResource ElGoldHi}"/>
+        <GradientStop Offset="1" Color="{StaticResource ElGold}"/>
+      </LinearGradientBrush>
+    </ResourceDictionary>
+  </Application.Resources>
+  <Application.Styles>
+    <FluentTheme>
+      <FluentTheme.Palettes>
+        <ColorPaletteResources x:Key="Dark" Accent="{StaticResource ElGold}"/>
+      </FluentTheme.Palettes>
+    </FluentTheme>
+    <StyleInclude Source="avares://EliteLevel.Avalonia/Themes/Controls.axaml"/>
+
+    <Style Selector="Button.el-primary">
+      <Setter Property="Background" Value="{StaticResource ElGradGoldButton}"/>
+      <Setter Property="Foreground" Value="{StaticResource ElTextOnGoldBrush}"/>
+      <Setter Property="BorderBrush" Value="{StaticResource ElGoldDimBrush}"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="Padding" Value="{StaticResource ElButtonPadding}"/>
+      <Setter Property="CornerRadius" Value="{StaticResource ElRadiusButton}"/>
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Border Background="{TemplateBinding Background}"
+                  BorderBrush="{TemplateBinding BorderBrush}"
+                  BorderThickness="{TemplateBinding BorderThickness}"
+                  CornerRadius="{StaticResource ElRadiusButton}"
+                  Padding="{TemplateBinding Padding}"
+                  BoxShadow="{StaticResource ElShadowGoldButton}">
+            <TextBlock Text="{TemplateBinding Content}"
+                       Foreground="{TemplateBinding Foreground}"
+                       FontWeight="Bold"
+                       FontSize="{StaticResource ElTypeBodySize}"
+                       VerticalAlignment="Center"
+                       HorizontalAlignment="Center"/>
+          </Border>
+        </ControlTemplate>
+      </Setter>
+    </Style>
+    <Style Selector="Button.el-primary:pointerover">
+      <Setter Property="Background" Value="{StaticResource ElGradGoldButtonHover}"/>
+    </Style>
+    <Style Selector="Button.el-primary:disabled">
+      <Setter Property="Background" Value="{StaticResource ElCharcoal800Brush}"/>
+      <Setter Property="BorderBrush" Value="{StaticResource ElBorderControlBrush}"/>
+      <Setter Property="Foreground" Value="{StaticResource ElTextFaintBrush}"/>
+      <Setter Property="Opacity" Value="1"/>
+    </Style>
+
+    <Style Selector="Button.el-secondary">
+      <Setter Property="Background" Value="{StaticResource ElCharcoal750Brush}"/>
+      <Setter Property="Foreground" Value="{StaticResource ElTextBrush}"/>
+      <Setter Property="BorderBrush" Value="{StaticResource ElBorderButtonBrush}"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Border Background="{TemplateBinding Background}"
+                  BorderBrush="{TemplateBinding BorderBrush}"
+                  BorderThickness="{TemplateBinding BorderThickness}"
+                  CornerRadius="{StaticResource ElRadiusButton}"
+                  Padding="{TemplateBinding Padding}">
+            <TextBlock Text="{TemplateBinding Content}"
+                       Foreground="{TemplateBinding Foreground}"
+                       FontWeight="SemiBold"
+                       FontSize="13"
+                       VerticalAlignment="Center"
+                       HorizontalAlignment="Center"/>
+          </Border>
+        </ControlTemplate>
+      </Setter>
+    </Style>
+    <Style Selector="Button.el-secondary:pointerover">
+      <Setter Property="Background" Value="{StaticResource ElCharcoal700Brush}"/>
+    </Style>
+
+    <Style Selector="Button.el-nav TextBlock.count">
+      <Setter Property="Foreground" Value="{StaticResource ElTextMutedBrush}"/>
+    </Style>
+
+    <Style Selector="Border.el-card">
+      <Setter Property="Background" Value="{StaticResource ElGradPanel}"/>
+      <Setter Property="BorderBrush" Value="{StaticResource ElBorderCardBrush}"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="CornerRadius" Value="{StaticResource ElRadiusCard}"/>
+      <Setter Property="BoxShadow" Value="{StaticResource ElShadowCard}"/>
+    </Style>
+  </Application.Styles>
+</Application>

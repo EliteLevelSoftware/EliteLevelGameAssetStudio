@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>EliteLevel.AssetStudio.PluginApi</RootNamespace>
+    <AssemblyName>EliteLevel.AssetStudio.PluginApi</AssemblyName>
+    <Description>EliteLevel Game Asset Studio plugin contract. API 0.1, not frozen.</Description>
+  </PropertyGroup>
+</Project>

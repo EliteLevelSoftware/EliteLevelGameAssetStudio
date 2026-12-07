@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>EliteLevel.AssetStudio.Rendering</RootNamespace>
+    <AssemblyName>EliteLevel.AssetStudio.Rendering</AssemblyName>
+    <Description>Engine-neutral posing, a CPU rasteriser for the 3D preview, and glTF and PNG writers.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\EliteLevel.AssetStudio.Geometry\EliteLevel.AssetStudio.Geometry.csproj" />
+    <ProjectReference Include="..\EliteLevel.AssetStudio.PluginApi\EliteLevel.AssetStudio.PluginApi.csproj" />
+  </ItemGroup>
+</Project>

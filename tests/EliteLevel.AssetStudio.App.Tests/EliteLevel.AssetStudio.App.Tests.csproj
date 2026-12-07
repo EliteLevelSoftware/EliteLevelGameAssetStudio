@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <RootNamespace>EliteLevel.AssetStudio.App.Tests</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia.Headless.XUnit" Version="11.3.23" />
+    <PackageReference Include="Avalonia.Skia" Version="11.3.23" />
+    <PackageReference Include="Avalonia.Fonts.Inter" Version="11.3.23" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\EliteLevel.AssetStudio.App\EliteLevel.AssetStudio.App.csproj" />
+    <ProjectReference Include="..\EliteLevel.AssetStudio.Core.Tests\EliteLevel.AssetStudio.Core.Tests.csproj" />
+    <ProjectReference Include="..\..\plugins\EliteLevel.AssetStudio.Plugins.Diablo3\EliteLevel.AssetStudio.Plugins.Diablo3.csproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="..\EliteLevel.AssetStudio.Plugins.Eurocom.Tests\EliteLevel.AssetStudio.Plugins.Eurocom.Tests.csproj" />
+  </ItemGroup>
+</Project>

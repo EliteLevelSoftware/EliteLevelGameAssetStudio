@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>EliteLevel.AssetStudio.Plugins.Diablo3</RootNamespace>
+    <AssemblyName>EliteLevel.AssetStudio.Plugins.Diablo3</AssemblyName>
+    <Description>First-party Diablo III console plugin: CPK archives (C# port of the D3CPKUnpack readers), plus Xbox 360, PS3 and Switch models and textures.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\EliteLevel.AssetStudio.Geometry\EliteLevel.AssetStudio.Geometry.csproj" />
+    <ProjectReference Include="..\..\src\EliteLevel.AssetStudio.PluginApi\EliteLevel.AssetStudio.PluginApi.csproj" />
+  </ItemGroup>
+</Project>

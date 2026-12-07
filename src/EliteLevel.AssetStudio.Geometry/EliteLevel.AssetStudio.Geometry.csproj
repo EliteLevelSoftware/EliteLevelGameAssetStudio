@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>EliteLevel.AssetStudio.Geometry</RootNamespace>
+    <AssemblyName>EliteLevel.AssetStudio.Geometry</AssemblyName>
+    <Description>Engine-neutral curves, skin weights, animation playback, and console texture address maps.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\EliteLevel.AssetStudio.PluginApi\EliteLevel.AssetStudio.PluginApi.csproj" />
+  </ItemGroup>
+</Project>

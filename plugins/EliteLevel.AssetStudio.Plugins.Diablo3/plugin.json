@@ -1,0 +1,21 @@
+{
+  "id": "elitelevel.diablo3",
+  "name": "Diablo III (console)",
+  "version": "0.2.0",
+  "apiVersion": "0.1",
+  "author": "Elite Level Software",
+  "license": "MIT",
+  "distribution": "first-party",
+  "assembly": "EliteLevel.AssetStudio.Plugins.Diablo3.dll",
+  "entryType": "EliteLevel.AssetStudio.Plugins.Diablo3.Diablo3Plugin",
+  "platforms": ["ps3", "xbox360", "switch", "ps4", "xboxone", "folder"],
+  "detect": [
+    { "kind": "titleId", "platform": "ps3", "match": ["BLUS31188"], "score": 100 },
+    { "kind": "path", "glob": ["USRDIR/**/*.cpk", "CPKs/*.cpk", "CPKs/**/*.cpk", "romfs/**/*.cpk"], "score": 30 },
+    { "kind": "magic", "glob": "**/*.cpk", "offset": 0, "bytes": "A1B2C3D4", "anyEndian": true, "score": 60 },
+    { "kind": "path", "glob": ["**/CoreTOC.dat", "**/*TOC.dat", "**/Prefetch.dat"], "score": 40 }
+  ],
+  "game": "Diablo III",
+  "engine": "Blizzard (D3)",
+  "capabilities": ["containers", "models", "textures"]
+}

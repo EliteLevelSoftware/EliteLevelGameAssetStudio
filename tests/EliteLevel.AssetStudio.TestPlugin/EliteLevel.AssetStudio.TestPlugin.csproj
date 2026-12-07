@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>EliteLevel.AssetStudio.TestPlugin</RootNamespace>
+    <AssemblyName>EliteLevel.AssetStudio.TestPlugin</AssemblyName>
+    <Description>Synthetic plugins used by host tests. Not shipped.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\EliteLevel.AssetStudio.PluginApi\EliteLevel.AssetStudio.PluginApi.csproj" />
+  </ItemGroup>
+</Project>

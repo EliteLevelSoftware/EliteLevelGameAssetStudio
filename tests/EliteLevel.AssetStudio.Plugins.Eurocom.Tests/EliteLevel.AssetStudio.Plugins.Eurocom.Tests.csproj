@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <RootNamespace>EliteLevel.AssetStudio.Plugins.Eurocom.Tests</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\Shared\LocalFacts.cs" Link="LocalFacts.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\plugins\EliteLevel.AssetStudio.Plugins.Eurocom\EliteLevel.AssetStudio.Plugins.Eurocom.csproj" />
+    <ProjectReference Include="..\..\src\EliteLevel.AssetStudio.Core\EliteLevel.AssetStudio.Core.csproj" />
+    <ProjectReference Include="..\..\src\EliteLevel.AssetStudio.Geometry\EliteLevel.AssetStudio.Geometry.csproj" />
+  </ItemGroup>
+</Project>

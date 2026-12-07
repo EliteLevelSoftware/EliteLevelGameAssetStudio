@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>egas</AssemblyName>
+    <RootNamespace>EliteLevel.AssetStudio.Cli</RootNamespace>
+    <Description>egas, the EliteLevel Game Asset Studio command line.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\EliteLevel.AssetStudio.Core\EliteLevel.AssetStudio.Core.csproj" />
+    <ProjectReference Include="..\EliteLevel.AssetStudio.Rendering\EliteLevel.AssetStudio.Rendering.csproj" />
+    <ProjectReference Include="..\..\plugins\EliteLevel.AssetStudio.Plugins.Diablo3\EliteLevel.AssetStudio.Plugins.Diablo3.csproj" />
+    <ProjectReference Include="..\..\plugins\EliteLevel.AssetStudio.Plugins.Eurocom\EliteLevel.AssetStudio.Plugins.Eurocom.csproj" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+  <Target Name="CopyDiabloPlugin" AfterTargets="Build;Publish">
+    <PropertyGroup>
+      <_PluginDest>$(OutputPath)plugins/elitelevel.diablo3/</_PluginDest>
+      <_PluginDest Condition="'$(PublishDir)' != ''">$(PublishDir)plugins/elitelevel.diablo3/</_PluginDest>
+    </PropertyGroup>
+    <ItemGroup>
+      <_PluginFiles Include="$(MSBuildThisFileDirectory)..\..\plugins\EliteLevel.AssetStudio.Plugins.Diablo3\bin\$(Configuration)\$(TargetFramework)\EliteLevel.AssetStudio.Plugins.Diablo3.dll" />
+      <_PluginFiles Include="$(MSBuildThisFileDirectory)..\..\plugins\EliteLevel.AssetStudio.Plugins.Diablo3\plugin.json" />
+      <_PluginFiles Include="$(MSBuildThisFileDirectory)..\..\plugins\EliteLevel.AssetStudio.Plugins.Diablo3\THIRD_PARTY_NOTICES" />
+    </ItemGroup>
+    <Copy SourceFiles="@(_PluginFiles)" DestinationFolder="$(_PluginDest)" SkipUnchangedFiles="true" />
+  </Target>
+  <Target Name="CopyEurocomPlugin" AfterTargets="Build;Publish">
+    <PropertyGroup>
+      <_EuroDest>$(OutputPath)plugins/elitelevel.eurocom/</_EuroDest>
+      <_EuroDest Condition="'$(PublishDir)' != ''">$(PublishDir)plugins/elitelevel.eurocom/</_EuroDest>
+    </PropertyGroup>
+    <ItemGroup>
+      <_EuroFiles Include="$(MSBuildThisFileDirectory)..\..\plugins\EliteLevel.AssetStudio.Plugins.Eurocom\bin\$(Configuration)\$(TargetFramework)\EliteLevel.AssetStudio.Plugins.Eurocom.dll" />
+      <_EuroFiles Include="$(MSBuildThisFileDirectory)..\..\plugins\EliteLevel.AssetStudio.Plugins.Eurocom\plugin.json" />
+      <_EuroFiles Include="$(MSBuildThisFileDirectory)..\..\plugins\EliteLevel.AssetStudio.Plugins.Eurocom\THIRD_PARTY_NOTICES" />
+    </ItemGroup>
+    <Copy SourceFiles="@(_EuroFiles)" DestinationFolder="$(_EuroDest)" SkipUnchangedFiles="true" />
+  </Target>
+</Project>

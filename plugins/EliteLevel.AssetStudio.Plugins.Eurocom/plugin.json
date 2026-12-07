@@ -1,0 +1,21 @@
+{
+  "id": "elitelevel.eurocom",
+  "name": "Eurocom (At World's End)",
+  "version": "0.1.0",
+  "apiVersion": "0.1",
+  "author": "Elite Level Software",
+  "license": "MIT",
+  "distribution": "first-party",
+  "assembly": "EliteLevel.AssetStudio.Plugins.Eurocom.dll",
+  "entryType": "EliteLevel.AssetStudio.Plugins.Eurocom.EurocomPlugin",
+  "platforms": ["pc", "xbox360", "folder"],
+  "detect": [
+    { "kind": "path", "glob": ["**/At Worlds End.exe"], "score": 100 },
+    { "kind": "path", "glob": ["**/*Ice Age 2*.exe"], "score": 100 },
+    { "kind": "path", "glob": ["**/Filelist.bin", "**/File_*.bin"], "score": 70 },
+    { "kind": "magic", "glob": "**/*.edb", "offset": 0, "bytes": "4D4F4547", "anyEndian": true, "score": 60 }
+  ],
+  "game": "Pirates of the Caribbean: At World's End",
+  "engine": "Eurocom EngineX",
+  "capabilities": ["containers", "models", "textures", "animations", "audio", "maps"]
+}

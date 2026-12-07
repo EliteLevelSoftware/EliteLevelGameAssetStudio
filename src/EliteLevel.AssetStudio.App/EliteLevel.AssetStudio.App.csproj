@@ -1,0 +1,100 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <AssemblyName>GameAssetStudio</AssemblyName>
+    <RootNamespace>EliteLevel.AssetStudio.App</RootNamespace>
+    <ApplicationTitle>EliteLevel Game Asset Studio</ApplicationTitle>
+    <Description>EliteLevel Game Asset Studio.</Description>
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+    <ApplicationIcon>Assets\game-asset-studio.ico</ApplicationIcon>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="11.3.23" />
+    <PackageReference Include="Avalonia.Desktop" Version="11.3.23" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="11.3.23" />
+    <PackageReference Include="Avalonia.Fonts.Inter" Version="11.3.23" />
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.0" />
+    <PackageReference Include="Velopack" Version="1.2.161" />
+  </ItemGroup>
+  <ItemGroup>
+    <AvaloniaXaml Remove="Themes\**" />
+    <AvaloniaResource Remove="Themes\**" />
+    <AvaloniaResource Remove="Assets\grain-256.png" />
+    <AvaloniaResource Include="Assets\game-asset-studio.ico" />
+    <None Include="Themes\EliteLevel.Theme.axaml" />
+    <None Include="Assets\grain-256.png" />
+    <EmbeddedResource Include="..\..\THIRD_PARTY_NOTICES">
+      <LogicalName>EliteLevel.AssetStudio.App.THIRD_PARTY_NOTICES</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Notices\OFL-PlusJakartaSans.txt">
+      <LogicalName>EliteLevel.AssetStudio.App.OFL-PlusJakartaSans.txt</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Notices\OFL-DMMono.txt">
+      <LogicalName>EliteLevel.AssetStudio.App.OFL-DMMono.txt</LogicalName>
+    </EmbeddedResource>
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\EliteLevel.AssetStudio.Core\EliteLevel.AssetStudio.Core.csproj" />
+    <ProjectReference Include="..\EliteLevel.AssetStudio.Rendering\EliteLevel.AssetStudio.Rendering.csproj" />
+    <ProjectReference Include="..\..\external\EliteLevelDiscfolio\src\EliteLevel.Avalonia\EliteLevel.Avalonia.csproj" />
+    <ProjectReference Include="..\..\plugins\EliteLevel.AssetStudio.Plugins.Diablo3\EliteLevel.AssetStudio.Plugins.Diablo3.csproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="..\..\plugins\EliteLevel.AssetStudio.Plugins.Eurocom\EliteLevel.AssetStudio.Plugins.Eurocom.csproj" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+  <Target Name="CopyDiabloPlugin" AfterTargets="Build;Publish">
+    <PropertyGroup>
+      <_PluginDest>$(OutputPath)plugins/elitelevel.diablo3/</_PluginDest>
+      <_PluginDest Condition="'$(PublishDir)' != ''">$(PublishDir)plugins/elitelevel.diablo3/</_PluginDest>
+    </PropertyGroup>
+    <ItemGroup>
+      <_PluginFiles Include="$(MSBuildThisFileDirectory)..\..\plugins\EliteLevel.AssetStudio.Plugins.Diablo3\bin\$(Configuration)\$(TargetFramework)\EliteLevel.AssetStudio.Plugins.Diablo3.dll" />
+      <_PluginFiles Include="$(MSBuildThisFileDirectory)..\..\plugins\EliteLevel.AssetStudio.Plugins.Diablo3\plugin.json" />
+      <_PluginFiles Include="$(MSBuildThisFileDirectory)..\..\plugins\EliteLevel.AssetStudio.Plugins.Diablo3\THIRD_PARTY_NOTICES" />
+    </ItemGroup>
+    <Copy SourceFiles="@(_PluginFiles)" DestinationFolder="$(_PluginDest)" SkipUnchangedFiles="true" />
+  </Target>
+  <Target Name="CopyEurocomPlugin" AfterTargets="Build;Publish">
+    <PropertyGroup>
+      <_EuroDest>$(OutputPath)plugins/elitelevel.eurocom/</_EuroDest>
+      <_EuroDest Condition="'$(PublishDir)' != ''">$(PublishDir)plugins/elitelevel.eurocom/</_EuroDest>
+    </PropertyGroup>
+    <ItemGroup>
+      <_EuroFiles Include="$(MSBuildThisFileDirectory)..\..\plugins\EliteLevel.AssetStudio.Plugins.Eurocom\bin\$(Configuration)\$(TargetFramework)\EliteLevel.AssetStudio.Plugins.Eurocom.dll" />
+      <_EuroFiles Include="$(MSBuildThisFileDirectory)..\..\plugins\EliteLevel.AssetStudio.Plugins.Eurocom\plugin.json" />
+      <_EuroFiles Include="$(MSBuildThisFileDirectory)..\..\plugins\EliteLevel.AssetStudio.Plugins.Eurocom\THIRD_PARTY_NOTICES" />
+    </ItemGroup>
+    <Copy SourceFiles="@(_EuroFiles)" DestinationFolder="$(_EuroDest)" SkipUnchangedFiles="true" />
+  </Target>
+
+  <!-- Linux packages install the hicolor icons and this desktop file. Windows keeps using ApplicationIcon. -->
+  <Target Name="StageLinuxIcons" AfterTargets="Publish" Condition="'$(PublishDir)' != '' and $([System.String]::Copy('$(RuntimeIdentifier)').StartsWith('linux'))">
+    <PropertyGroup>
+      <_StageDir>$([MSBuild]::EnsureTrailingSlash('$(PublishDir)'))</_StageDir>
+      <_IconRoot>$(MSBuildThisFileDirectory)..\..\build\icons\</_IconRoot>
+    </PropertyGroup>
+    <ItemGroup>
+      <_Hicolor Include="$(_IconRoot)linux\hicolor\**\*.png" />
+    </ItemGroup>
+    <Copy SourceFiles="$(MSBuildThisFileDirectory)..\..\build\linux\game-asset-studio.desktop" DestinationFiles="$(_StageDir)share/applications/game-asset-studio.desktop" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="@(_Hicolor)" DestinationFiles="@(_Hicolor->'$(_StageDir)share/icons/hicolor/%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+  </Target>
+
+  <!-- macOS bundles read CFBundleIconFile from Contents/Resources. The whole publish output goes in Contents/MacOS. -->
+  <Target Name="BundleMacOSApp" AfterTargets="Publish" Condition="'$(PublishDir)' != '' and $([System.String]::Copy('$(RuntimeIdentifier)').StartsWith('osx'))">
+    <CallTarget Targets="CopyDiabloPlugin;CopyEurocomPlugin" />
+    <PropertyGroup>
+      <_StageDir>$([MSBuild]::EnsureTrailingSlash('$(PublishDir)'))</_StageDir>
+      <_Bundle>$(_StageDir)GameAssetStudio.app\</_Bundle>
+      <_MacOS>$(_Bundle)Contents\MacOS\</_MacOS>
+      <_Resources>$(_Bundle)Contents\Resources\</_Resources>
+      <_Plist>$(_Bundle)Contents\Info.plist</_Plist>
+    </PropertyGroup>
+    <ItemGroup>
+      <_Published Include="$(_StageDir)**\*.*" Exclude="$(_StageDir)GameAssetStudio.app\**\*.*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(_Published)" DestinationFiles="@(_Published->'$(_MacOS)%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="$(MSBuildThisFileDirectory)..\..\build\icons\game-asset-studio.icns" DestinationFiles="$(_Resources)game-asset-studio.icns" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="$(MSBuildThisFileDirectory)..\..\build\macos\Info.plist" DestinationFiles="$(_Plist)" SkipUnchangedFiles="false" />
+    <XmlPoke XmlInputPath="$(_Plist)" Query="/plist/dict/key[text()='CFBundleShortVersionString']/following-sibling::string[1]" Value="$(Version)" />
+    <XmlPoke XmlInputPath="$(_Plist)" Query="/plist/dict/key[text()='CFBundleVersion']/following-sibling::string[1]" Value="$(Version)" />
+  </Target>
+</Project>

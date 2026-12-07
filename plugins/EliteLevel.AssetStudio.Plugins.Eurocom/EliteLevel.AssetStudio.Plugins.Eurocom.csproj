@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>EliteLevel.AssetStudio.Plugins.Eurocom</RootNamespace>
+    <AssemblyName>EliteLevel.AssetStudio.Plugins.Eurocom</AssemblyName>
+    <Description>First-party Eurocom EngineX plugin. PC layout for Pirates of the Caribbean: At World's End.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\EliteLevel.AssetStudio.Geometry\EliteLevel.AssetStudio.Geometry.csproj" />
+    <ProjectReference Include="..\..\src\EliteLevel.AssetStudio.PluginApi\EliteLevel.AssetStudio.PluginApi.csproj" />
+  </ItemGroup>
+</Project>

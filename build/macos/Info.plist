@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0">
+  <dict>
+    <key>CFBundleName</key>
+    <string>Game Asset Studio</string>
+    <key>CFBundleDisplayName</key>
+    <string>EliteLevel Game Asset Studio</string>
+    <key>CFBundleIdentifier</key>
+    <string>com.elitelevel.gameassetstudio</string>
+    <key>CFBundleExecutable</key>
+    <string>GameAssetStudio</string>
+    <key>CFBundleIconFile</key>
+    <string>game-asset-studio.icns</string>
+    <key>CFBundlePackageType</key>
+    <string>APPL</string>
+    <key>CFBundleShortVersionString</key>
+    <string>0.1.0</string>
+    <key>CFBundleVersion</key>
+    <string>0.1.0</string>
+    <key>CFBundleInfoDictionaryVersion</key>
+    <string>6.0</string>
+    <key>LSMinimumSystemVersion</key>
+    <string>11.0</string>
+    <key>NSHighResolutionCapable</key>
+    <true/>
+    <key>LSApplicationCategoryType</key>
+    <string>public.app-category.utilities</string>
+  </dict>
+</plist>

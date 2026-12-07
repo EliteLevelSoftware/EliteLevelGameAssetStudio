@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=EliteLevel Game Asset Studio
+Comment=Open a game folder or a disc image and browse its assets.
+Exec=GameAssetStudio
+Icon=game-asset-studio
+Terminal=false
+Categories=Utility;
+StartupWMClass=GameAssetStudio
+StartupNotify=true

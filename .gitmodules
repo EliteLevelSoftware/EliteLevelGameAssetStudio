@@ -1,0 +1,3 @@
+[submodule "external/EliteLevelDiscfolio"]
+	path = external/EliteLevelDiscfolio
+	url = https://github.com/EliteLevelSoftware/EliteLevelDiscfolio.git

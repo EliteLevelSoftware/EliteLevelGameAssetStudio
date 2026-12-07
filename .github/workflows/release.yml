@@ -1,0 +1,231 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  test:
+    name: Test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Test
+        run: dotnet test EliteLevelGameAssetStudio.slnx -c Release --nologo
+
+  windows:
+    name: Windows release
+    needs: test
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Version
+        id: version
+        shell: bash
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          props=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' Directory.Build.props | head -1 | tr -d '[:space:]')
+          case "$tag" in
+            "$props"|"$props"-*) ;;
+            *) echo "Tag v$tag does not match Directory.Build.props version $props" >&2; exit 1 ;;
+          esac
+          if [[ "$tag" == *-* ]]; then
+            echo "track=prerelease" >> "$GITHUB_OUTPUT"
+          else
+            echo "track=stable" >> "$GITHUB_OUTPUT"
+          fi
+          echo "version=$tag" >> "$GITHUB_OUTPUT"
+      - name: Build the installer
+        shell: pwsh
+        run: ./scripts/build-windows-installer.ps1 -Version "${{ steps.version.outputs.version }}"
+      - name: Smoke test the installer
+        shell: pwsh
+        run: ./scripts/smoke-windows.ps1 "artifacts/GameAssetStudio-${{ steps.version.outputs.version }}-Windows-Setup.exe"
+      - name: Release body
+        shell: bash
+        run: |
+          version="${{ steps.version.outputs.version }}"
+          base="https://github.com/${GITHUB_REPOSITORY}/releases/download/${GITHUB_REF_NAME}"
+          cat > release-body.md <<EOF
+          ## Download
+
+          ### Windows
+          [GameAssetStudio-${version}-Windows-Setup.exe](${base}/GameAssetStudio-${version}-Windows-Setup.exe)
+
+          ### macOS
+          [GameAssetStudio-${version}-macOS-AppleSilicon.pkg](${base}/GameAssetStudio-${version}-macOS-AppleSilicon.pkg)
+
+          ### Linux
+          [GameAssetStudio-${version}-Linux-x64.AppImage](${base}/GameAssetStudio-${version}-Linux-x64.AppImage)
+
+          Bring your own legally owned games and, for Nintendo Switch images, your own keys. Nothing from any game is included.
+
+          ## What's new
+
+          EOF
+          cat artifacts/release-notes.md >> release-body.md
+          cat >> release-body.md <<'EOF'
+
+          <details>
+          <summary>Checksums</summary>
+
+          ```
+          CHECKSUMS_PENDING
+          ```
+
+          </details>
+          EOF
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          args=(release create "${GITHUB_REF_NAME}"
+            --repo "${GITHUB_REPOSITORY}"
+            --title "EliteLevel Game Asset Studio ${{ steps.version.outputs.version }}"
+            --notes-file release-body.md
+            "artifacts/GameAssetStudio-${{ steps.version.outputs.version }}-Windows-Setup.exe")
+          if [[ "${{ steps.version.outputs.track }}" == prerelease ]]; then
+            args+=(--prerelease)
+          fi
+          gh "${args[@]}"
+
+  linux:
+    name: Linux pack
+    needs: windows
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Publish and pack
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y squashfs-tools
+          tag="${GITHUB_REF_NAME#v}"
+          awk -v ver="$tag" '
+            $0 == "## " ver { found=1; next }
+            found && /^## / { exit }
+            found { print }
+          ' CHANGELOG.md > release-notes.md
+          dotnet publish src/EliteLevel.AssetStudio.App/EliteLevel.AssetStudio.App.csproj -c Release -r linux-x64 --self-contained true -o artifacts/pack
+          dotnet publish src/EliteLevel.AssetStudio.Cli/EliteLevel.AssetStudio.Cli.csproj -c Release -r linux-x64 --self-contained true -o artifacts/pack
+          dotnet tool install --global vpk --version 1.2.161
+          export PATH="$PATH:$HOME/.dotnet/tools"
+          if [[ "$tag" == *-* ]]; then track=prerelease; else track=stable; fi
+          mkdir -p artifacts/velopack
+          vpk --yes pack --packId GameAssetStudio --packVersion "$tag" --packDir artifacts/pack --mainExe GameAssetStudio \
+            --packTitle "EliteLevel Game Asset Studio" --packAuthors "Elite Level Software" \
+            --icon build/icons/png/512.png --channel "linux-x64-$track" --delta none --releaseNotes release-notes.md --outputDir artifacts/velopack
+          appimage=$(ls artifacts/velopack/*.AppImage)
+          [ "$(echo "$appimage" | wc -l)" -eq 1 ] || { echo "expected one AppImage" >&2; exit 1; }
+          mv "$appimage" "artifacts/GameAssetStudio-${tag}-Linux-x64.AppImage"
+          gh release upload "$GITHUB_REF_NAME" "artifacts/GameAssetStudio-${tag}-Linux-x64.AppImage" --repo "$GITHUB_REPOSITORY" --clobber
+
+  macos:
+    name: macOS pack
+    needs: windows
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Publish and pack
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          tag="${GITHUB_REF_NAME#v}"
+          awk -v ver="$tag" '
+            $0 == "## " ver { found=1; next }
+            found && /^## / { exit }
+            found { print }
+          ' CHANGELOG.md > release-notes.md
+          dotnet publish src/EliteLevel.AssetStudio.App/EliteLevel.AssetStudio.App.csproj -c Release -r osx-arm64 --self-contained true -o artifacts/pack
+          dotnet publish src/EliteLevel.AssetStudio.Cli/EliteLevel.AssetStudio.Cli.csproj -c Release -r osx-arm64 --self-contained true -o artifacts/pack
+          dotnet tool install --global vpk --version 1.2.161
+          export PATH="$PATH:$HOME/.dotnet/tools"
+          if [[ "$tag" == *-* ]]; then track=prerelease; else track=stable; fi
+          mkdir -p artifacts/velopack
+          vpk --yes pack --packId GameAssetStudio --packVersion "$tag" --packDir artifacts/pack --mainExe GameAssetStudio \
+            --packTitle "EliteLevel Game Asset Studio" --packAuthors "Elite Level Software" \
+            --icon build/icons/game-asset-studio.icns --channel "osx-arm64-$track" --delta none --noPortable \
+            --releaseNotes release-notes.md --outputDir artifacts/velopack
+          pkg=$(ls artifacts/velopack/*.pkg)
+          [ "$(echo "$pkg" | wc -l)" -eq 1 ] || { echo "expected one package" >&2; exit 1; }
+          name="GameAssetStudio-${tag}-macOS-AppleSilicon.pkg"
+          mv "$pkg" "artifacts/velopack/$name"
+          dotnet run --project external/EliteLevelDiscfolio/tools/EliteLevel.MacPackage/EliteLevel.MacPackage.csproj -c Release -- "artifacts/velopack/$name"
+          gh release upload "$GITHUB_REF_NAME" "artifacts/velopack/$name" --repo "$GITHUB_REPOSITORY" --clobber
+
+  checksums:
+    name: SHA256SUMS
+    needs: [windows, linux, macos]
+    if: always() && needs.windows.result == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Write checksums for the installers
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          repo="$GITHUB_REPOSITORY"
+          tag="${GITHUB_REF_NAME#v}"
+          release_json=$(mktemp)
+          ready=0
+          for _ in 1 2 3 4 5 6; do
+            gh api "repos/${repo}/releases/tags/${GITHUB_REF_NAME}" > "$release_json"
+            if jq -e --arg name "GameAssetStudio-${tag}-Windows-Setup.exe" '.assets | any(.name == $name) and all(.digest != null and .digest != "")' "$release_json" >/dev/null; then
+              ready=1
+              break
+            fi
+            sleep 10
+          done
+          if [[ "$ready" -ne 1 ]]; then
+            echo "the Windows installer is missing a digest" >&2
+            exit 1
+          fi
+          jq -r --arg tag "$tag" '
+            .assets[]
+            | select(.name == ("GameAssetStudio-" + $tag + "-Windows-Setup.exe")
+                or .name == ("GameAssetStudio-" + $tag + "-macOS-AppleSilicon.pkg")
+                or .name == ("GameAssetStudio-" + $tag + "-Linux-x64.AppImage"))
+            | "\(.digest | sub("^sha256:"; "") | ascii_downcase)  \(.name)"
+          ' "$release_json" | LC_ALL=C sort -k2 > SHA256SUMS.txt
+          gh release upload "$GITHUB_REF_NAME" SHA256SUMS.txt --repo "$repo" --clobber
+          gh release view "$GITHUB_REF_NAME" --repo "$repo" --json body --jq .body > release-notes-current.md
+          awk '
+            NR == FNR { sums = sums $0 ORS; next }
+            $0 == "CHECKSUMS_PENDING" { printf "%s", sums; next }
+            { print }
+          ' SHA256SUMS.txt release-notes-current.md > release-body.md
+          gh release edit "$GITHUB_REF_NAME" --repo "$repo" --notes-file release-body.md
