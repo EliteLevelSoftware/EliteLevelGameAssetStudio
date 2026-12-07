@@ -34,6 +34,10 @@ Using Nintendo Switch images? Point **Settings > Switch keys** at your own `prod
 
 Get the installer for your system from the [latest release](https://github.com/EliteLevelSoftware/EliteLevelGameAssetStudio/releases/latest). Every release lists the SHA-256 of each file in `SHA256SUMS.txt` and in the release notes.
 
+**Windows, version 0.2.0:** [GameAssetStudio-0.2.0-Windows-Setup.exe](https://github.com/EliteLevelSoftware/EliteLevelGameAssetStudio/releases/download/v0.2.0/GameAssetStudio-0.2.0-Windows-Setup.exe)
+
+SHA-256: `80464c9db504e1ad0c79649d4acbc9f3fcdf96ab94adf8560ab2af53b2de35e6`
+
 | System | File |
 | --- | --- |
 | Windows 10 and 11 (x64) | `GameAssetStudio-<version>-Windows-Setup.exe` |
