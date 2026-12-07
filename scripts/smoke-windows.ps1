@@ -83,3 +83,6 @@ finally {
     if (Test-Path $desktopLink) { Remove-Item $desktopLink -Force }
   }
 }
+
+# The checks above signal failure by throwing. A native exit code left over from the expected-failure checks must not become the script's exit code.
+exit 0
