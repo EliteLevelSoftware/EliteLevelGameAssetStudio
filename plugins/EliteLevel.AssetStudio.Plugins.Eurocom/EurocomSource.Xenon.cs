@@ -53,6 +53,7 @@ public sealed partial class EurocomSource
             var modelId = id + "#model" + i;
             var modelName = $"{stem} entity {entities[i].Hash:x8}";
             _xenonResources[modelId] = (id, entities[i]);
+            AddToIndex(_xenonModelsByHash, entities[i].Hash, modelId);
             _entries.Add(Entry(modelId, path + "/" + modelName, modelName, AssetKind.Model, Math.Max(entities[i].DecodedSize, entities[i].StoredSize), path, ["x360", "entity"]));
         }
 
@@ -69,8 +70,22 @@ public sealed partial class EurocomSource
             var resourceId = id + "#res" + resource.List.ToString("x2") + "-" + resource.Index;
             var resourceName = $"{stem} {kind} {resource.Hash:x8}";
             _xenonResources[resourceId] = (id, resource);
-            _entries.Add(Entry(resourceId, path + "/" + resourceName, resourceName, AssetKind.Raw, Math.Max(resource.DecodedSize, resource.StoredSize), path,
-                ["x360", kind, resource.Kind == XenonEdb.MaterialKind ? "material" : "not-decoded"]));
+            var size = Math.Max(resource.DecodedSize, resource.StoredSize);
+            if (resource.Kind == XenonEdb.ClipKind)
+            {
+                var clip = Entry(resourceId, path + "/" + resourceName, resourceName, AssetKind.Animation, size, path, ["x360", kind, "skeletal"]);
+                _xenonClips.Add(clip);
+                _entries.Add(clip);
+                continue;
+            }
+
+            if (resource.Kind == XenonEdb.SkinKind)
+            {
+                AddToIndex(_xenonSkinsByHash, resource.Hash, resourceId);
+            }
+
+            _entries.Add(Entry(resourceId, path + "/" + resourceName, resourceName, AssetKind.Raw, size, path,
+                ["x360", kind, resource.Kind switch { XenonEdb.MaterialKind => "material", XenonEdb.SkinKind => "skeleton", _ => "not-decoded" }]));
         }
     }
 
@@ -103,6 +118,7 @@ public sealed partial class EurocomSource
             : [_xenonResources[entry.Id].Resource];
         var skipped = 0;
         var bones = 0;
+        XenonMesh? single = null;
         foreach (var resource in entities)
         {
             XenonMesh mesh;
@@ -117,6 +133,7 @@ public sealed partial class EurocomSource
             }
 
             bones = Math.Max(bones, mesh.BoneCount);
+            single = entities.Count == 1 ? mesh : null;
             var first = vertices.Count;
             var normals = SmoothNormals(mesh.Positions, mesh.Indices);
             for (var i = 0; i < mesh.Positions.Length; i++)
@@ -157,9 +174,21 @@ public sealed partial class EurocomSource
         }
 
         var notes = new List<string> { "Xbox 360", "bind pose" };
-        if (bones > 0)
+        Skeleton? skeleton = null;
+        VertexSkin[]? skin = null;
+        if (single is { BoneCount: > 0 })
         {
-            notes.Add($"{bones} bones not applied");
+            (skeleton, skin, var rigNote) = XenonRig(owner, entities[0].Hash, single, vertices);
+            notes.Add(rigNote);
+        }
+        else if (bones > 0)
+        {
+            notes.Add($"{bones} bones not applied to level geometry");
+        }
+
+        if (single?.Note is { } meshNote)
+        {
+            notes.Add(meshNote);
         }
 
         if (skipped > 0)
@@ -167,7 +196,7 @@ public sealed partial class EurocomSource
             notes.Add($"{skipped} of {entities.Count} entities skipped");
         }
 
-        return new ModelAsset(entry.Name, vertices.ToArray(), surfaces.ToArray(), materials.ToArray(), null, null, string.Join(", ", notes));
+        return new ModelAsset(entry.Name, vertices.ToArray(), surfaces.ToArray(), materials.ToArray(), skeleton, skin, string.Join(", ", notes));
     }
 
     /// <summary>A material lists its texture hashes in slot order; the first is the diffuse map.</summary>

@@ -12,7 +12,13 @@ public static class Edl
     public static bool IsBlock(ReadOnlySpan<byte> data) =>
         data.Length >= HeaderSize && data[0] == (byte)'E' && data[1] == (byte)'D' && data[2] == (byte)'L';
 
-    public static byte[] Decode(ReadOnlySpan<byte> block)
+    public static byte[] Decode(ReadOnlySpan<byte> block) => Decode(block, int.MaxValue);
+
+    /// <summary>
+    /// Decodes at most <paramref name="limit"/> leading bytes (the whole block when it is shorter). A prefix
+    /// needs only the start of the stored stream, so a header can be read without loading the block.
+    /// </summary>
+    public static byte[] Decode(ReadOnlySpan<byte> block, int limit)
     {
         if (!IsBlock(block))
         {
@@ -31,19 +37,24 @@ public static class Edl
 
         return (flags & 0x0F) switch
         {
-            0 => block.Slice(HeaderSize, Math.Min(expected, block.Length - HeaderSize)).ToArray(),
-            2 => DecodeLz(block[HeaderSize..], big, expected),
+            0 => block.Slice(HeaderSize, Math.Min(Math.Min(expected, limit), block.Length - HeaderSize)).ToArray(),
+            2 => DecodeLz(block[HeaderSize..], big, expected, limit),
             var type => throw new InvalidDataException($"EDL compression type {type} is not supported.")
         };
     }
 
-    private static byte[] DecodeLz(ReadOnlySpan<byte> stream, bool big, int expected)
+    private static byte[] DecodeLz(ReadOnlySpan<byte> stream, bool big, int expected, int limit)
     {
         var output = new byte[expected];
         var written = 0;
         var bits = new BitReader(stream, big);
         while (true)
         {
+            if (written >= limit)
+            {
+                return output[..limit];
+            }
+
             if (bits.Take(1) == 0)
             {
                 Put(output, ref written, (byte)bits.Take(8));

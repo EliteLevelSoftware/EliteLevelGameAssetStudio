@@ -257,7 +257,7 @@ public static class GltfExporter
                     translations[frame] = value is null ? (frame > 0 ? translations[frame - 1] : Vector3.Zero) : writer.Point(Posing.ToVector(value.Value));
                 }
 
-                samplers.Add(new JsonObject { ["input"] = timeAccessor, ["output"] = writer.Vec3Accessor(translations, withBounds: false), ["interpolation"] = "LINEAR" });
+                samplers.Add(new JsonObject { ["input"] = timeAccessor, ["output"] = writer.Vec3Accessor(translations, withBounds: false, vertex: false), ["interpolation"] = "LINEAR" });
                 channels.Add(new JsonObject { ["sampler"] = samplers.Count - 1, ["target"] = new JsonObject { ["node"] = jointBase + track.Bone, ["path"] = "translation" } });
             }
         }
@@ -329,7 +329,8 @@ public static class GltfExporter
             return _views.Count - 1;
         }
 
-        public int Vec3Accessor(Vector3[] values, bool withBounds)
+        /// <summary>A float3 accessor; <paramref name="vertex"/> false for animation outputs, whose views must not carry a vertex buffer target.</summary>
+        public int Vec3Accessor(Vector3[] values, bool withBounds, bool vertex = true)
         {
             var data = new byte[values.Length * 12];
             for (var i = 0; i < values.Length; i++)
@@ -339,7 +340,7 @@ public static class GltfExporter
                 BitConverter.TryWriteBytes(data.AsSpan(i * 12 + 8), values[i].Z);
             }
 
-            var accessor = Accessor(View(data, 34962), 5126, values.Length, "VEC3");
+            var accessor = Accessor(View(data, vertex ? 34962 : null), 5126, values.Length, "VEC3");
             if (withBounds && values.Length > 0)
             {
                 var min = values.Aggregate(new Vector3(float.MaxValue), Vector3.Min);

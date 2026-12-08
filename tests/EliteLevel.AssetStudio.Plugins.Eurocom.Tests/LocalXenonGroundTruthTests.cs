@@ -8,7 +8,7 @@ namespace EliteLevel.AssetStudio.Plugins.Eurocom.Tests;
 
 /// <summary>
 /// Runs only when EGAS_EUROCOM_AWE360 points at a local Xbox 360 At World's End disc image or folder.
-/// Decodes every texture and entity read-only; no game bytes are stored in the repository.
+/// Decodes every texture, entity (with its skeleton and weights) and clip read-only; no game bytes are stored in the repository.
 /// </summary>
 public class LocalXenonGroundTruthTests(ITestOutputHelper output)
 {
@@ -46,7 +46,7 @@ public class LocalXenonGroundTruthTests(ITestOutputHelper output)
         output.WriteLine($"Unreadable containers: {unreadable}");
         var failures = new Dictionary<string, int>();
         var examples = new Dictionary<string, string>();
-        int textures = 0, decoded = 0, models = 0, textured = 0;
+        int textures = 0, decoded = 0, models = 0, textured = 0, rigged = 0, skinnedEntities = 0;
         var formats = new Dictionary<string, int>();
         foreach (var entry in entries.Where(entry => entry.Kind == AssetKind.Texture && entry.Tags.Contains("x360")))
         {
@@ -78,6 +78,20 @@ public class LocalXenonGroundTruthTests(ITestOutputHelper output)
                 {
                     textured++;
                 }
+
+                if (model.Note?.Contains(" bones", StringComparison.Ordinal) == true || model.Skeleton is not null)
+                {
+                    skinnedEntities++;
+                }
+
+                if (model.Skeleton is not null && model.Skin?.Length == model.Vertices.Length)
+                {
+                    rigged++;
+                }
+                else if (model.Note?.Contains(" bones", StringComparison.Ordinal) == true)
+                {
+                    Fail(failures, examples, "rig: " + model.Note[(model.Note.IndexOf(" bones", StringComparison.Ordinal) + 1)..], entry);
+                }
             }
             catch (Exception ex) when (ex is InvalidDataException or IndexOutOfRangeException or ArgumentOutOfRangeException or ArgumentException)
             {
@@ -86,6 +100,27 @@ public class LocalXenonGroundTruthTests(ITestOutputHelper output)
         }
 
         output.WriteLine($"Entities read by {clock.Elapsed.TotalSeconds:F1} s");
+        var clipEntries = entries.Where(entry => entry.Kind == AssetKind.Animation && entry.Tags.Contains("x360")).ToList();
+        int clips = 0, frames = 0;
+        foreach (var entry in clipEntries)
+        {
+            try
+            {
+                var clip = Assert.Single(await source.ReadAnimationsAsync(entry, CancellationToken.None));
+                Assert.All(clip.Tracks, track => Assert.Equal(clip.FrameCount, track.Samples.Count));
+                Assert.All(clip.Tracks.SelectMany(track => track.Samples), sample => Assert.True(float.IsFinite(sample.Rotation.W)));
+                clips++;
+                frames += clip.FrameCount;
+            }
+            catch (Exception ex) when (ex is InvalidDataException or IndexOutOfRangeException or ArgumentOutOfRangeException or ArgumentException)
+            {
+                Fail(failures, examples, "clip: " + ex.Message, entry);
+            }
+        }
+
+        output.WriteLine($"Clips read by {clock.Elapsed.TotalSeconds:F1} s");
+        output.WriteLine($"Skinned entities: {rigged} with a skeleton and weights of {skinnedEntities}");
+        output.WriteLine($"Clips: {clips} decoded of {clipEntries.Count} ({frames:N0} frames)");
         output.WriteLine($"Textures: {decoded} decoded of {textures} ({string.Join(", ", formats.Select(pair => pair.Key + " " + pair.Value))})");
         output.WriteLine($"Entities: {models} decoded of {modelEntries.Count}, {textured} with a texture");
         foreach (var failure in failures.OrderByDescending(pair => pair.Value))
@@ -95,6 +130,8 @@ public class LocalXenonGroundTruthTests(ITestOutputHelper output)
 
         Assert.Equal(0, unreadable);
         Assert.True(textures > 0 && modelEntries.Count > 0);
+        Assert.Equal(clipEntries.Count, clips);
+        Assert.True(rigged > 0);
     }
 
     private static void Fail(Dictionary<string, int> failures, Dictionary<string, string> examples, string key, AssetEntry entry)

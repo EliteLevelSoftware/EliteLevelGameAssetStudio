@@ -23,6 +23,7 @@ public static class XenonEdb
     public const byte MaterialKind = 0xC3;
     public const byte EntityKind = 0xC4;
     public const byte SkinKind = 0xC5;
+    public const byte ClipKind = 0xC6;
 
     private const int FirstList = 0x28;
     private const int EndList = 0xA0;

@@ -117,3 +117,23 @@ public interface IExportConventions
     /// <summary>True when the engine's space is mirrored in X against glTF's (Eurocom, for example).</summary>
     bool MirrorXForGltf { get; }
 }
+
+/// <summary>A clip already in a model's bone order, found by <see cref="IClipMatcher"/>.</summary>
+/// <param name="Own">True for the model's own clips (the same container, or clip sets made for that character).</param>
+public sealed record MatchedClip(AssetEntry Entry, AnimationClip Clip, bool Own);
+
+/// <summary>The model <see cref="IClipMatcher"/> picked to wear a clip, or none (<see cref="Model"/> null).</summary>
+public sealed record ClipWearer(AssetEntry? Model);
+
+/// <summary>
+/// Optional. Pairs models and clips for engines whose rigs share bones by name rather than by bone count, so
+/// one clip set plays on several skeletons. Either method returns null to let the host match by bone count.
+/// </summary>
+public interface IClipMatcher
+{
+    /// <summary>Clips that fit the model, with tracks in the model's bone order. Clips may decode their tracks lazily.</summary>
+    ValueTask<IReadOnlyList<MatchedClip>?> FindClipsForModelAsync(AssetEntry model, CancellationToken cancellationToken);
+
+    /// <summary>A model whose skeleton is the bone order <see cref="IAnimationReader"/> returned for this clip entry.</summary>
+    ValueTask<ClipWearer?> FindModelForClipAsync(AssetEntry clip, CancellationToken cancellationToken);
+}
