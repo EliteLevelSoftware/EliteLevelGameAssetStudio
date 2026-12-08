@@ -4,10 +4,14 @@
 
 - The Spiderwick Chronicles (PS2) plugin. The disc is detected from `SYSTEM.CNF` (SLUS-21716) and its ZWD archives and PSW worlds.
   - ZWD files (SFZC-wrapped zlib) open as AWAD archives; every member is listed by name hash and type, and exports as decompressed bytes.
-  - `pb` textures decode: PSMT8 with the CSM1 palette order, and PSMT4. On the US disc 3,992 of 4,485 textures decode; the 493 compressed RGBA32 textures are listed but not decoded yet.
+  - `pb` textures decode: PSMT8 with the CSM1 palette order, PSMT4, and the RGBA32 textures stored as PS2 IPU streams. All 4,485 textures on the US disc decode. The 2,231 stored in GS memory order are unswizzled, which also fixes the 4-bit textures whose alpha looked wrong.
   - All 339 PSPB props open in the viewer and export to glTF with their embedded texture. The reflection pass is dropped.
   - All 20 PSW worlds open as one level model each, with vertex colours (1.5 million triangles in total). Level texture mapping is not decoded yet.
-  - Characters (NM40), animations, scripts, navigation meshes and audio are listed and export as raw bytes.
+  - All 247 character meshes (NM40) decode with their skeletons (aniz) and skin weights, and 223 have their body and head textures. They open in the viewer with animation playback and export to glTF with the skin and clips.
+  - 3,361 of 3,363 animation clips (adat) decode, with root motion. Characters, skeletons and clips are named and linked through the archive's AMAP table (for example `Simon.nm40` and `Simon_Walk.adat`).
+  - Everything is turned from the game's Z-up to Y-up.
+  - Scripts, navigation meshes and audio are listed and export as raw bytes.
+- glTF export: vertex colour and weight buffers are marked as vertex data and animation buffers are not, so the files pass the Khronos glTF validator with no issues.
 - PS2 discs: `SYSTEM.CNF` gives the title ID (`SLUS-21716`) and the `ps2` platform.
 - Tests that read the real disc are skipped until `EGAS_SPIDERWICK_PS2` points at your own copy.
 - At World's End on Xbox 360: characters now come with their skeletons, skin weights and animations. Skeletons come from the animskin resources, weights from each entity's bone palettes, and all 2,785 clips decode. They play in the viewer and export with `egas export --format gltf`. A character's own clip sets (for example `jack_an_*` for `jack_bp`) are attached by default, and `--clips matching` adds every clip made on a compatible rig. Across the disc, 690 of 692 skinned entities get a skeleton and weights.

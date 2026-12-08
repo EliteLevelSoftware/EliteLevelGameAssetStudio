@@ -21,28 +21,47 @@ A ZWD starts `SFZC`, a PSW starts `ZLIB`. Both are a 12-byte header (magic, comp
 
 ## AWAD (**verified**)
 
-`AWAD`, version 1, entry count N. Then N pairs of (name hash, pointer). Each pointer leads to (type hash, data offset). There are no sizes: an entry runs to the next data offset in file order, or to the end. Names are hashes only, so assets are listed as `<hash>.<type>`.
+`AWAD`, version 1, entry count N. Then N pairs of (name hash, pointer). Each pointer leads to (type hash, data offset). There are no sizes: an entry runs to the next data offset in file order, or to the end. Names are hashes, so most assets are listed as `<hash>.<type>`. Characters, skeletons and clips get their real names from the archive's AMAP table (see below), for example `Simon.nm40`, `Simon.aniz` and `Simon_Walk.adat`.
 
 | Type hash | Listed as | Decoded |
 | --- | --- | --- |
 | `01F1096F` | `.pb` texture | yes |
 | `00020752` | `.pspb` prop mesh | yes |
-| `0000BB12` | `.nm40` character mesh | no |
-| `FA5E717C`, `44FE8920`, `2A7E6F30` | animation set, animation data, animation map | no |
+| `0000BB12` | `.nm40` character mesh | yes, skinned |
+| `FA5E717C` | `.aniz` skeleton and animation set | yes |
+| `44FE8920` | `.adat` animation clip | yes |
+| `2A7E6F30` | `.amap` name and link table | yes (used for names and links) |
 | `690BE5E8`, `A117D668` | string table, subtitles | no |
 | `194738A4`, `0006D8A6`, `009A2807` | navigation mesh, script, font | no |
 
 ## `pb` textures
 
-A 0x80-byte header: `pb 05 00`, u32 data size at 0x04 (palette plus all mips), u16 width at 0x08, u16 height at 0x0A, u32 format at 0x0C, mip count at 0x1C and mip offsets from 0x24. The palette follows the header, then the pixels, which are linear (not swizzled).
+A 0x80-byte header: `pb 05 00`, u32 data size at 0x04 (palette plus all mips), u16 width at 0x08, u16 height at 0x0A, u32 format at 0x0C, mip count at 0x1C and mip offsets from 0x24. The palette follows the header, then the pixels.
 
 | Format | Pixels | Notes |
 | --- | --- | --- |
 | 4 | PSMT8, 256 RGBA colours | palette in CSM1 order: swap index bits 3 and 4 (**verified**) |
-| 6 | PSMT4, 16 RGBA colours | low nibble first (**verified**); a few palettes have alpha that does not match the shape (**unknown**) |
-| 0 | compressed RGBA32 | high-entropy payload from 0x45 (**unknown**, not decoded) |
+| 6 | PSMT4, 16 RGBA colours | low nibble first when linear (**verified**) |
+| 0 | RGBA32, PS2 IPU stream | see below (**verified**, 490 on the disc); 3 are plain RGBA32 (data size is width × height × 4 and there is no end code) |
 
-Alpha is PS2 style (0x80 is opaque) when no entry is above 0x80, and is then doubled. A palette whose alpha is all zero is treated as opaque.
+Alpha is PS2 style (0x80 is opaque) when no entry is above 0x80, and is then doubled. A palette whose alpha is all zero is treated as opaque. 16-colour palettes use the full 0–255 range.
+
+### Swizzle (**verified**)
+
+The u32 at 0x58 says how 8-bit and 4-bit pixels are stored. 4 means linear. 0 means they are in GS memory order: written as 32-bit (PSMCT32) and read back as PSMT8 or PSMT4, so they must be unswizzled. The exception is a texture as wide as a GS page but shorter than one (PSMT8 page 128×64, PSMT4 page 128×128), such as 128×32 8-bit or 128×64 4-bit, which is linear. 2,231 textures on the disc are swizzled. The "wrong alpha" seen on some 4-bit textures was this swizzle, not the palette.
+
+### IPU textures (format 0, **verified**)
+
+The pixel data is an MPEG-style intra stream for the PS2 IPU, from the first byte to the `00 00 01 B0` end code. There is no flags byte or picture header.
+
+- Each macroblock is 16×16: four 8×8 luma blocks, then one Cb and one Cr block (4:2:0).
+- Before each macroblock except the first: address increment `1`. Then the macroblock type: `1` (intra) or `01` (intra, then a new 5-bit quantiser code). There is no DCT type bit.
+- DC uses the MPEG luma and chroma size tables (B.12, B.13) at 8-bit precision. The predictors run across the whole image and are never reset.
+- AC uses Table B.14 with the zig-zag scan, a linear quantiser scale (2 × code) and the default intra matrix.
+- Macroblocks run down the columns: top to bottom, then left to right. Each one is stored upright.
+- Colour conversion is BT.601 YCbCr to RGB. Alpha follows the IPU threshold: pixels whose R, G and B are all below 8 are transparent (the reader's choice of threshold is **inferred**).
+
+`ffmpeg`'s IPU decoder expects a flags byte and a DCT type bit, so it cannot read these.
 
 ## VIF meshes (**verified**)
 
@@ -65,12 +84,56 @@ Bounds min at 0x30 and max at 0x3C, the embedded `pb` texture offset at 0x58, an
 
 ## PSW worlds
 
-`PSWB` version 0x3C, one level per file. The reader finds every VIF batch with the GIF unpack signature and merges them into one model with vertex colours. A world also embeds `pb` textures, which are listed. **Unknown:** how world materials pick their textures, and the PSW record layout in general.
+`PSWB` version 0x3C, one level per file. The reader finds every VIF batch with the GIF unpack signature and merges them into one model with vertex colours. A world also embeds `pb` textures, which are listed. The u32 at 0x94 points at a small table of (texture id, offset, 0, 0) records, but it covers only some of the embedded textures (2 of 193 in `GRGARAGE`). The geometry is a DMA chain with no TEX0 register writes. **Unknown:** how world batches pick their textures, and the PSW record layout in general.
+
+## Axes (**verified**)
+
+The game is Z-up. The plugin turns everything (props, levels, characters, skeletons and clips) to Y-up for the viewer and glTF: (x, y, z) becomes (x, z, −y), a −90° turn about X, so nothing is mirrored.
+
+## AMAP (**verified**)
+
+Version 1. 0x08 points at the name table (u32 count, then (hash, string offset) pairs), 0x0C at the object table (u32 count, then (hash, record offset) pairs). A record is u32 type, u32 count, then count × (key hash, value hash). The hashes are the AWAD hashes, so records link assets:
+
+| Record type | Key | Value |
+| --- | --- | --- |
+| `007397FD` character | `00010552` | NM40 mesh |
+| | `0009BEC3` | aniz skeleton and animation set |
+| | `2C0E5B36` | body texture |
+| | hash of `headtexture` | head texture |
+| `4316D58F` animation | `0009BEC3` | the adat holding the clip it names |
+
+On the disc 247 character meshes and 3,268 clips are linked. A few held items (the slingshot and butterfly net, 24 meshes) have no character record. Each takes the unclaimed aniz in the same archive with the fewest bones that still covers its highest skinned bone, and is named from that rig's clip prefix.
+
+## aniz skeletons (**verified**)
+
+Version 10. The u32 at 0x0C points at the "hier" section: bone count at +8, then (relative to the section) the matrices' offset at +0x0C and the parent bytes' offset at +0x10. Each bone has three row-major 4×4 matrices with row vectors and translation in row 3: the inverse bind, the bind in model space, and a third rotation the reader does not need. A parent byte is the parent's number plus one (0 is the root). Each "anim" record (version 9) names one clip at +0x8C.
+
+## adat clips (**verified**)
+
+Version 4, 30 fps. 0x12 bone count (byte), 0x14 offset of the bone table, 0x18 length in milliseconds. The bone table is one u32 offset per bone; 0 means the bone keeps its bind pose. A bone's block is an 8-byte header (byte 1 translation key count, byte 2 rotation key count), the rotation keys, then the translation keys. Every key is a u16 time in milliseconds and three s16 values.
+
+- Rotation: x, y and z of a unit quaternion over 32767, with w = +√(1 − x² − y² − z²). It is applied in the bone's own frame, before its bind rotation.
+- Translation: the change from the bind offset, in 1/128 of a unit (found by checking the walk and run cycles for foot sliding).
+- Bone 0 is the root and carries root motion.
+
+The host poses bones with identity bind rotations, so each sampled pose is rebased: a bone's world matrix becomes inverse(bind rotation) × animated world, which is then split into local rotation and translation.
+
+## NM40 character meshes (**verified**)
+
+Versions 1 and 2. 0x08 skin matrix count (u16), 0x40 position offset and 0x50 position scale (three floats each), 0x5C mesh-table entry count and 0x60 its offset in qwords. Each entry is (u16, u16, u32 texture slot, u32 part count, u32 part record offset), and the parts map to the skinned chains in order. 0x6C is the qword offset of the skin bitmask: bit i set means hier bone i is skinned, and skin matrix k is the k-th set bit.
+
+The geometry is a set of VIF chains, each starting with `STCYCL 4/4`, `BASE`, `OFFSET` and `ITOP`. A skinned batch is one `UNPACK V4-16` to address 0 (a header qword, then the vertices) and one `UNPACK V4-16` to address 127 (the strip index list). The header's word 3 counts the four-qword vertices as low byte plus high byte; they come first, and the rest have three qwords (checked on 499 batches with no mismatch).
+
+| Vertex | Qwords |
+| --- | --- |
+| four qwords | (x, y, z, slot) (u, v, w0, w1) (n, n, n, w2) (b0, b1, b2, b3) |
+| three qwords | (x, y, z, bA) (u, v, wA, slot) (n, n, n, bB) |
+
+U and V are in 1/4096 of the texture (4096 is the far edge). Bone words are skin matrix addresses (index × 4; −4 is none). Weights are in 1/4096 and the last weight is what is left of 4096. Each index is a slot number (low 14 bits) in a vertex cache that lasts for the whole chain; bit 15 means no triangle (a strip restart). Batches that upload anything else are not drawn: the outline chain, the UV-only redraw passes (V3-16 to address 3) and the one-qword batch that ends some chains.
+
+Materials are the AMAP body texture and the head texture (falling back to the body texture).
 
 ## Not decoded yet
 
-- NM40 character meshes: VIF with `STCYCL 4/4`, `BASE`/`OFFSET` double buffering, `UNPACK V4-16`, three quadwords per vertex with what look like bone matrix addresses in the w lanes. No skeletons or skinning yet.
-- Animations (`aniz`, `adat`, `AMAP`).
-- Format 0 compressed textures.
 - Level texture mapping.
 - Audio.

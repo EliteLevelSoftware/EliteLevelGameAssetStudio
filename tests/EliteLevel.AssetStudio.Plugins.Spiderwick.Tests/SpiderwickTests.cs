@@ -55,12 +55,42 @@ public class SpiderwickTests
     }
 
     [Fact]
-    public void Compressed_texture_is_listed_but_not_guessed()
+    public void Compressed_texture_decodes_the_ipu_stream()
     {
-        var bytes = PbTexture.Build(8, 8, 0, [], new byte[40]);
-        var texture = PbTexture.Read(bytes, "t");
-        Assert.False(texture.Decoded);
-        Assert.Contains("format 0", texture.Note);
+        var texture = PbTexture.Read(CharacterFixtures.CompressedTexture(), "t");
+        Assert.True(texture.Decoded);
+        Assert.Contains("IPU", texture.Note);
+        var rgba = texture.Rgba!;
+        int Luma(int x, int y) => rgba[((y * 16) + x) * 4];
+
+        // The horizontal coefficient changes the picture across the row and not down it.
+        Assert.True(Luma(0, 0) - Luma(7, 0) > 10);
+        Assert.InRange(Math.Abs(Luma(0, 0) - Luma(0, 7)), 0, 1);
+        Assert.InRange(Luma(4, 12), 195, 205);
+        Assert.Equal(255, rgba[3]);
+
+        // Macroblocks run down the columns, so the second (black, transparent) one is below the first.
+        Assert.Equal(0, rgba[(((24 * 16) + 8) * 4) + 3]);
+    }
+
+    [Fact]
+    public void Format_zero_texture_with_full_size_pixels_is_plain_rgba()
+    {
+        var pixels = new byte[16 * 16 * 4];
+        pixels[0] = 10;
+        pixels[3] = 0x80;
+        var texture = PbTexture.Read(PbTexture.Build(16, 16, 0, [], pixels), "t");
+        Assert.True(texture.Decoded);
+        Assert.Equal("RGBA32", texture.Format);
+        Assert.Equal(10, texture.Rgba![0]);
+        Assert.Equal(255, texture.Rgba[3]);
+    }
+
+    [Fact]
+    public void Compressed_texture_that_is_cut_short_fails_cleanly()
+    {
+        var bytes = PbTexture.Build(32, 32, 0, [], [0x45, 0x00]);
+        Assert.Throws<InvalidDataException>(() => PbTexture.Read(bytes, "t"));
     }
 
     [Fact]

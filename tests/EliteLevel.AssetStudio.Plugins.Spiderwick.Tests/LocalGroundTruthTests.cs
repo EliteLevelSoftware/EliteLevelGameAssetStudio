@@ -44,7 +44,9 @@ public class LocalGroundTruthTests(ITestOutputHelper output)
         }
 
         Assert.DoesNotContain(entries, entry => entry.Tags.Contains("unreadable"));
+        output.WriteLine($"  linked characters {source.LinkedCharacters}, linked clips {source.LinkedClips}");
         var formats = new Dictionary<string, (int All, int Decoded)>();
+        var swizzled = 0;
         var failures = new List<string>();
         foreach (var entry in entries.Where(entry => entry.Kind == AssetKind.Texture))
         {
@@ -53,6 +55,7 @@ public class LocalGroundTruthTests(ITestOutputHelper output)
                 var texture = await source.ReadTextureAsync(entry, CancellationToken.None);
                 var (all, decoded) = formats.GetValueOrDefault(texture.Format);
                 formats[texture.Format] = (all + 1, decoded + (texture.Decoded ? 1 : 0));
+                swizzled += texture.Note?.Contains("swizzled", StringComparison.Ordinal) == true ? 1 : 0;
             }
             catch (Exception ex) when (ex is InvalidDataException or ArgumentException or IndexOutOfRangeException)
             {
@@ -65,7 +68,11 @@ public class LocalGroundTruthTests(ITestOutputHelper output)
             output.WriteLine($"  texture {format}: {decoded} of {all} decoded");
         }
 
+        output.WriteLine($"  {swizzled} textures were stored GS swizzled");
+
         int props = 0, propsTextured = 0, levels = 0, triangles = 0;
+        int characters = 0, rigged = 0, charactersTextured = 0, characterTriangles = 0, bones = 0;
+        var unrigged = new List<string>();
         foreach (var entry in entries.Where(entry => entry.Kind == AssetKind.Model))
         {
             try
@@ -75,6 +82,28 @@ public class LocalGroundTruthTests(ITestOutputHelper output)
                 if (entry.Id.EndsWith("#level", StringComparison.Ordinal))
                 {
                     levels++;
+                    continue;
+                }
+
+                if (entry.Name.EndsWith(".nm40", StringComparison.OrdinalIgnoreCase))
+                {
+                    characters++;
+                    characterTriangles += model.Surfaces.Sum(surface => surface.Indices.Length / 3);
+                    if (model.Skeleton is not null && model.Skin is not null)
+                    {
+                        rigged++;
+                        bones += model.Skeleton.Bones.Length;
+                    }
+                    else
+                    {
+                        unrigged.Add($"{entry.Path}: {model.Note}");
+                    }
+
+                    if (await source.ReadMaterialTextureAsync(entry, 0, CancellationToken.None) is not null)
+                    {
+                        charactersTextured++;
+                    }
+
                     continue;
                 }
 
@@ -92,13 +121,38 @@ public class LocalGroundTruthTests(ITestOutputHelper output)
         }
 
         output.WriteLine($"  props {props} ({propsTextured} with a decoded texture), levels {levels}, {triangles} triangles");
+        output.WriteLine($"  characters {characters} ({rigged} with a skeleton and skin, {charactersTextured} textured), {characterTriangles} triangles, {bones} bones");
+        foreach (var item in unrigged.Take(30))
+        {
+            output.WriteLine("    no skeleton: " + item);
+        }
+
+        int clipEntries = 0, clips = 0, keyframes = 0;
+        foreach (var entry in entries.Where(entry => entry.Kind == AssetKind.Animation && source.CanReadAnimation(entry)))
+        {
+            clipEntries++;
+            try
+            {
+                foreach (var clip in await source.ReadAnimationsAsync(entry, CancellationToken.None))
+                {
+                    clips++;
+                    keyframes += clip.FrameCount;
+                }
+            }
+            catch (Exception ex) when (ex is InvalidDataException or ArgumentException or IndexOutOfRangeException)
+            {
+                failures.Add($"{entry.Path}: {ex.Message}");
+            }
+        }
+
+        output.WriteLine($"  clips {clips} of {clipEntries} adat decoded, {keyframes} frames at 30 fps");
         output.WriteLine($"Done in {clock.Elapsed.TotalSeconds:F1} s, {failures.Count} failures");
         foreach (var failure in failures.Take(20))
         {
             output.WriteLine("  " + failure);
         }
 
-        Assert.True(props > 0 && levels > 0);
+        Assert.True(props > 0 && levels > 0 && characters > 0 && rigged > 0 && clips > 0);
         Assert.Empty(failures);
     }
 }

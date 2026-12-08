@@ -8,15 +8,18 @@ internal static class AssetTypes
     public const uint Texture = 0x01F1096F;
     public const uint Prop = 0x00020752;
     public const uint Character = 0x0000BB12;
+    public const uint Aniz = 0xFA5E717C;
+    public const uint Adat = 0x44FE8920;
+    public const uint Amap = 0x2A7E6F30;
 
     private static readonly Dictionary<uint, (string Extension, AssetKind Kind, string Label)> Known = new()
     {
         [Texture] = ("pb", AssetKind.Texture, "texture"),
         [Prop] = ("pspb", AssetKind.Model, "prop mesh"),
-        [Character] = ("nm40", AssetKind.Raw, "character mesh"),
-        [0xFA5E717C] = ("aniz", AssetKind.Animation, "animation set"),
-        [0x44FE8920] = ("adat", AssetKind.Animation, "animation data"),
-        [0x2A7E6F30] = ("amap", AssetKind.Table, "animation map"),
+        [Character] = ("nm40", AssetKind.Model, "character mesh"),
+        [Aniz] = ("aniz", AssetKind.Animation, "skeleton and animation set"),
+        [Adat] = ("adat", AssetKind.Animation, "animation clip"),
+        [Amap] = ("amap", AssetKind.Table, "name and link table"),
         [0x690BE5E8] = ("stri", AssetKind.Text, "string table"),
         [0xA117D668] = ("sttl", AssetKind.Text, "subtitles"),
         [0xB8D1C6C6] = ("txt", AssetKind.Text, "character script"),
