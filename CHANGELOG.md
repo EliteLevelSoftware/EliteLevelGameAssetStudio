@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.0 - 2026-12-08
 
 - The Spiderwick Chronicles (PS2) plugin. The disc is detected from `SYSTEM.CNF` (SLUS-21716) and its ZWD archives and PSW worlds.
   - ZWD files (SFZC-wrapped zlib) open as AWAD archives; every member is listed by name hash and type, and exports as decompressed bytes.

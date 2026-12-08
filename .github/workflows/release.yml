@@ -130,7 +130,7 @@ jobs:
           sudo apt-get install -y squashfs-tools
           tag="${GITHUB_REF_NAME#v}"
           awk -v ver="$tag" '
-            $0 == "## " ver { found=1; next }
+            $0 == "## " ver || index($0, "## " ver " - ") == 1 { found=1; next }
             found && /^## / { exit }
             found { print }
           ' CHANGELOG.md > release-notes.md
@@ -166,7 +166,7 @@ jobs:
           set -euo pipefail
           tag="${GITHUB_REF_NAME#v}"
           awk -v ver="$tag" '
-            $0 == "## " ver { found=1; next }
+            $0 == "## " ver || index($0, "## " ver " - ") == 1 { found=1; next }
             found && /^## / { exit }
             found { print }
           ' CHANGELOG.md > release-notes.md

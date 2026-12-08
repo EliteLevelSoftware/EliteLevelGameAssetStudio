@@ -34,7 +34,7 @@ New-Item -ItemType Directory -Force $out, $velopack | Out-Null
 $notes = New-Object System.Collections.Generic.List[string]
 $found = $false
 foreach ($line in Get-Content CHANGELOG.md) {
-  if ($line -eq "## $Version") { $found = $true; continue }
+  if ($line -eq "## $Version" -or $line.StartsWith("## $Version - ")) { $found = $true; continue }
   if ($found -and $line -like "## *") { break }
   if ($found) { $notes.Add($line) }
 }
