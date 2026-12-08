@@ -32,7 +32,7 @@ public sealed class SpiderwickPlugin : IAssetPlugin
 /// the disc opens, so assets they name get their real names and each NM40 character mesh is
 /// linked to its aniz skeleton and its textures, and each adat clip to the skeleton it moves.
 /// </summary>
-public sealed class SpiderwickSource : IAssetSource, IContainerReader, IModelReader, ITextureReader, IMaterialTextureReader, IAnimationReader
+public sealed class SpiderwickSource : IAssetSource, IContainerReader, IModelReader, ITextureReader, IMaterialTextureReader, IAnimationReader, IClipMatcher
 {
     private const int CacheSize = 4;
     private readonly List<AssetEntry> _entries = [];
@@ -653,6 +653,56 @@ public sealed class SpiderwickSource : IAssetSource, IContainerReader, IModelRea
         var clip = AdatClip.Read(bytes, Path.GetFileNameWithoutExtension(entry.Name), rig, _members[anizId!].Entry.NameHash);
         return ValueTask.FromResult<IReadOnlyList<AnimationClip>>([Axes.ToYUp(clip)]);
     }
+
+    /// <summary>A character plays the clips its own skeleton names, not every clip with the same bone count.</summary>
+    public async ValueTask<IReadOnlyList<MatchedClip>?> FindClipsForModelAsync(AssetEntry model, CancellationToken cancellationToken)
+    {
+        if (!_meshRig.TryGetValue(model.Id, out var anizId))
+        {
+            return null;
+        }
+
+        var entries = EntriesById();
+        var found = new List<MatchedClip>();
+        foreach (var (adatId, rig) in _adatRig)
+        {
+            if (rig != anizId || !entries.TryGetValue(adatId, out var entry))
+            {
+                continue;
+            }
+
+            foreach (var clip in await ReadAnimationsAsync(entry, cancellationToken).ConfigureAwait(false))
+            {
+                found.Add(new MatchedClip(entry, clip, true));
+            }
+        }
+
+        return found.Count > 0 ? found : null;
+    }
+
+    /// <summary>A clip is worn by a character mesh linked to the skeleton the clip belongs to.</summary>
+    public ValueTask<ClipWearer?> FindModelForClipAsync(AssetEntry clip, CancellationToken cancellationToken)
+    {
+        if (!_adatRig.TryGetValue(clip.Id, out var anizId))
+        {
+            return ValueTask.FromResult<ClipWearer?>(null);
+        }
+
+        var container = _members[clip.Id].Container;
+        var meshId = _meshRig
+            .Where(pair => pair.Value == anizId)
+            .Select(pair => pair.Key)
+            .OrderBy(id => _members[id].Container == container ? 0 : 1)
+            .ThenBy(id => id, StringComparer.Ordinal)
+            .FirstOrDefault();
+        var entries = EntriesById();
+        return ValueTask.FromResult<ClipWearer?>(meshId is not null && entries.TryGetValue(meshId, out var mesh) ? new ClipWearer(mesh) : null);
+    }
+
+    private Dictionary<string, AssetEntry>? _entriesById;
+
+    private Dictionary<string, AssetEntry> EntriesById() =>
+        _entriesById ??= _entries.GroupBy(entry => entry.Id, StringComparer.Ordinal).ToDictionary(group => group.Key, group => group.Last(), StringComparer.Ordinal);
 
     private void AddWorld(IVirtualFile file, string path)
     {

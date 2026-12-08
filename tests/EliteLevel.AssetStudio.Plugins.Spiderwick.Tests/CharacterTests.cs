@@ -147,6 +147,13 @@ public class CharacterTests
             Assert.Equal(model.Skeleton.Bones.Length, clip.Tracks.Count);
             var end = Pose(model.Skeleton, clip, clip.FrameCount - 1);
             Assert.True(Vector3.Distance(new Vector3(1, 1, 1), end[3]) < 1e-3f, end[3].ToString());
+
+            // The character's own skeleton picks its clips, and a clip finds the character that wears it.
+            var matched = Assert.Single((await source.FindClipsForModelAsync(character, CancellationToken.None))!);
+            Assert.Equal(clipEntry.Id, matched.Entry.Id);
+            Assert.True(matched.Own);
+            var wearer = await source.FindModelForClipAsync(clipEntry, CancellationToken.None);
+            Assert.Equal(character.Id, wearer!.Model!.Id);
         }
         finally
         {

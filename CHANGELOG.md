@@ -11,7 +11,7 @@
   - 3,361 of 3,363 animation clips (adat) decode, with root motion. Characters, skeletons and clips are named and linked through the archive's AMAP table (for example `Simon.nm40` and `Simon_Walk.adat`).
   - Everything is turned from the game's Z-up to Y-up.
   - Scripts, navigation meshes and audio are listed and export as raw bytes.
-- glTF export: vertex colour and weight buffers are marked as vertex data and animation buffers are not, so the files pass the Khronos glTF validator with no issues.
+- glTF export: vertex colour and float weight buffers carry the vertex-buffer target, so skinned and vertex-coloured files pass the Khronos glTF validator with no issues.
 - PS2 discs: `SYSTEM.CNF` gives the title ID (`SLUS-21716`) and the `ps2` platform.
 - Tests that read the real disc are skipped until `EGAS_SPIDERWICK_PS2` points at your own copy.
 - At World's End on Xbox 360: characters now come with their skeletons, skin weights and animations. Skeletons come from the animskin resources, weights from each entity's bone palettes, and all 2,785 clips decode. They play in the viewer and export with `egas export --format gltf`. A character's own clip sets (for example `jack_an_*` for `jack_bp`) are attached by default, and `--clips matching` adds every clip made on a compatible rig. Across the disc, 690 of 692 skinned entities get a skeleton and weights.
