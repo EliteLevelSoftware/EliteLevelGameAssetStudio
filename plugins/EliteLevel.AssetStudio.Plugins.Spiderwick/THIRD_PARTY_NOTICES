@@ -3,7 +3,10 @@ Spiderwick plugin
 
 The SFZC and ZLIB wrappers and the two-table AWAD archive layout match the
 notes in spiderwick-chronicles-re (PC version), which is MIT licensed. The
-PlayStation 2 texture, VIF mesh and PSW world readers are original work.
+PlayStation 2 texture (including the IPU decoder), VIF mesh, PSW world,
+NM40 character, aniz skeleton, adat clip and AMAP readers are original work.
+The IPU decoder's code tables are the standard MPEG ones (ISO/IEC 11172-2
+Annex B).
 Upstream: https://github.com/pelmentor/spiderwick-chronicles-re
 
 Copyright (c) 2026 Alexgrv

@@ -53,7 +53,7 @@ public static class GltfExporter
             ["POSITION"] = writer.Vec3Accessor(positions, withBounds: true),
             ["NORMAL"] = writer.Vec3Accessor(normals, withBounds: false),
             ["TEXCOORD_0"] = writer.Vec2Accessor(uvs),
-            ["COLOR_0"] = writer.Vec4Accessor(colors)
+            ["COLOR_0"] = writer.Vec4Accessor(colors, vertex: true)
         };
 
         var skinned = model.Skeleton is { Bones.Length: > 0 } && model.Skin is not null && model.Skin.Length == count;
@@ -364,7 +364,8 @@ public static class GltfExporter
             return Add(Accessor(View(data, 34962), 5126, values.Length, "VEC2"));
         }
 
-        public int Vec4Accessor(Vector4[] values)
+        /// <summary>A float4 accessor; <paramref name="vertex"/> true for vertex attributes, whose views need the vertex buffer target.</summary>
+        public int Vec4Accessor(Vector4[] values, bool vertex = false)
         {
             var data = new byte[values.Length * 16];
             for (var i = 0; i < values.Length; i++)
@@ -375,7 +376,7 @@ public static class GltfExporter
                 BitConverter.TryWriteBytes(data.AsSpan(i * 16 + 12), values[i].W);
             }
 
-            return Add(Accessor(View(data, null), 5126, values.Length, "VEC4"));
+            return Add(Accessor(View(data, vertex ? 34962 : null), 5126, values.Length, "VEC4"));
         }
 
         public int ScalarAccessor(float[] values)
@@ -469,7 +470,7 @@ public static class GltfExporter
                 values[i] = total > 0f ? w / total : new Vector4(1, 0, 0, 0);
             }
 
-            return Vec4Accessor(values);
+            return Vec4Accessor(values, vertex: true);
         }
 
         public byte[] Finish(JsonObject root)

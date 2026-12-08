@@ -1,7 +1,7 @@
 {
   "id": "elitelevel.spiderwick",
   "name": "The Spiderwick Chronicles (PS2)",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "apiVersion": "0.1",
   "author": "Elite Level Software",
   "license": "MIT",
@@ -16,5 +16,5 @@
   ],
   "game": "The Spiderwick Chronicles",
   "engine": "Stormfront Ogre",
-  "capabilities": ["containers", "models", "textures", "maps"]
+  "capabilities": ["containers", "models", "textures", "animations", "maps"]
 }
