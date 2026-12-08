@@ -56,7 +56,8 @@ public sealed class MountedSource : IAsyncDisposable
         foreach (var file in Walk(node))
         {
             if (!file.Name.Equals("PARAM.SFO", StringComparison.OrdinalIgnoreCase)
-                && !file.Name.Equals("default.xex", StringComparison.OrdinalIgnoreCase))
+                && !file.Name.Equals("default.xex", StringComparison.OrdinalIgnoreCase)
+                && !file.Name.Equals("SYSTEM.CNF", StringComparison.OrdinalIgnoreCase))
             {
                 continue;
             }
@@ -99,6 +100,7 @@ public sealed class MountedSource : IAsyncDisposable
     public static string? MapPlatform(string? discPlatform) => discPlatform switch
     {
         "PlayStation 3" => "ps3",
+        "PlayStation 2" => "ps2",
         "Xbox 360" => "xbox360",
         "Xbox" => "xbox",
         _ => null

@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+- The Spiderwick Chronicles (PS2) plugin. The disc is detected from `SYSTEM.CNF` (SLUS-21716) and its ZWD archives and PSW worlds.
+  - ZWD files (SFZC-wrapped zlib) open as AWAD archives; every member is listed by name hash and type, and exports as decompressed bytes.
+  - `pb` textures decode: PSMT8 with the CSM1 palette order, and PSMT4. On the US disc 3,992 of 4,485 textures decode; the 493 compressed RGBA32 textures are listed but not decoded yet.
+  - All 339 PSPB props open in the viewer and export to glTF with their embedded texture. The reflection pass is dropped.
+  - All 20 PSW worlds open as one level model each, with vertex colours (1.5 million triangles in total). Level texture mapping is not decoded yet.
+  - Characters (NM40), animations, scripts, navigation meshes and audio are listed and export as raw bytes.
+- PS2 discs: `SYSTEM.CNF` gives the title ID (`SLUS-21716`) and the `ps2` platform.
+- Tests that read the real disc are skipped until `EGAS_SPIDERWICK_PS2` points at your own copy.
+
 ## 0.2.0
 
 - Bring your own keys: Settings has a Switch keys path, and every `egas` command takes `--keys <prod.keys or folder>`. The path is also read from `EGAS_KEYS`, then from `~/.switch/prod.keys`. Only the path is stored. No keys are included, and a missing keys file or an image that stays encrypted says what to do (`egas` exits 3).

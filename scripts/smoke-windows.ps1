@@ -28,6 +28,7 @@ try {
   Assert-Path (Join-Path $destination "Update.exe")
   Assert-Path (Join-Path $destination "current\plugins\elitelevel.diablo3\plugin.json")
   Assert-Path (Join-Path $destination "current\plugins\elitelevel.eurocom\plugin.json")
+  Assert-Path (Join-Path $destination "current\plugins\elitelevel.spiderwick\plugin.json")
   if (Test-Path $legacy) { throw "installed into the old per-app folder $legacy" }
   Assert-Path $uninstallKey
   $props = Get-ItemProperty $uninstallKey
@@ -39,7 +40,7 @@ try {
 
   $version = (& $egas plugins list) -join "`n"
   Write-Host $version
-  if ($version -notmatch "elitelevel.diablo3" -or $version -notmatch "elitelevel.eurocom") { throw "egas did not find the bundled plugins" }
+  if ($version -notmatch "elitelevel.diablo3" -or $version -notmatch "elitelevel.eurocom" -or $version -notmatch "elitelevel.spiderwick") { throw "egas did not find the bundled plugins" }
 
   # A missing game file and a missing keys file both fail with a clear message. Native stderr is expected here.
   $ErrorActionPreference = "Continue"

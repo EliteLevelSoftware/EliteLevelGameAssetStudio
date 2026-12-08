@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>EliteLevel.AssetStudio.Plugins.Spiderwick</RootNamespace>
+    <AssemblyName>EliteLevel.AssetStudio.Plugins.Spiderwick</AssemblyName>
+    <Description>First-party plugin for The Spiderwick Chronicles (Stormfront Studios) on PlayStation 2: ZWD/AWAD archives, PSW worlds, PS2 textures and VIF meshes.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\EliteLevel.AssetStudio.Geometry\EliteLevel.AssetStudio.Geometry.csproj" />
+    <ProjectReference Include="..\..\src\EliteLevel.AssetStudio.PluginApi\EliteLevel.AssetStudio.PluginApi.csproj" />
+  </ItemGroup>
+</Project>
