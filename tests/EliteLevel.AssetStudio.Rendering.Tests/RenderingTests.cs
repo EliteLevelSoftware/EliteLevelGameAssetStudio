@@ -93,6 +93,27 @@ public class RenderingTests
     }
 
     [Fact]
+    public void Glb_animation_outputs_carry_no_vertex_buffer_target()
+    {
+        var model = Quad(skinned: true);
+        var clip = new AnimationClip("step", 2, 30f, false, true,
+            [new AnimationTrack(0, "root", [new AnimationSample(new Vec3(0, 0, 0), Quat.Identity), new AnimationSample(new Vec3(0, 0, 1), Quat.Identity)])], 0);
+        var glb = GltfExporter.ExportGlb(model, _ => Red, [clip]);
+        var jsonLength = BitConverter.ToInt32(glb, 12);
+        using var json = JsonDocument.Parse(glb.AsMemory(20, jsonLength));
+        var root = json.RootElement;
+        var accessors = root.GetProperty("accessors");
+        var views = root.GetProperty("bufferViews");
+        var outputs = root.GetProperty("animations")[0].GetProperty("samplers").EnumerateArray().Select(sampler => sampler.GetProperty("output").GetInt32()).ToList();
+        Assert.Equal(2, outputs.Count);
+        foreach (var output in outputs)
+        {
+            var view = views[accessors[output].GetProperty("bufferView").GetInt32()];
+            Assert.False(view.TryGetProperty("target", out _));
+        }
+    }
+
+    [Fact]
     public void Png_starts_with_the_signature_and_ends_with_iend()
     {
         var png = PngWriter.Encode(Red.Rgba!, 2, 2);

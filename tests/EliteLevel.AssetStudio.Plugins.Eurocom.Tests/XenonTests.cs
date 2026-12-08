@@ -147,7 +147,7 @@ public class XenonTests
         Assert.Contains(entries, entry => entry.Kind == PluginApi.AssetKind.Raw && entry.Tags.Contains("material"));
     }
 
-    private static byte[] Material()
+    internal static byte[] Material()
     {
         var bytes = new byte[0x40];
         bytes[0] = 0xAF;
@@ -203,9 +203,9 @@ public class XenonTests
         return result;
     }
 
-    private static byte[] XenonFile((int List, uint Tag, uint Hash, byte[] Data)[] items, bool storedSecond, bool storeAll = false)
+    internal static byte[] XenonFile((int List, uint Tag, uint Hash, byte[] Data)[] items, bool storedSecond, bool storeAll = false)
     {
-        var header = new byte[0x100];
+        var header = new byte[Math.Max(0x100, 0xA0 + (items.Length * 28))];
         "GEOM"u8.CopyTo(header);
         BinaryPrimitives.WriteUInt32BigEndian(header.AsSpan(8), XenonEdb.Version);
         var body = new List<byte>(header);

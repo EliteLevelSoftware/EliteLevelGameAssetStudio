@@ -52,7 +52,8 @@ public static class SceneLoader
 
     /// <summary>
     /// Clips whose bone count matches the skeleton: the same container first, then every other
-    /// container. Shared rigs (one human skeleton, hundreds of clips) play this way.
+    /// container. Shared rigs (one human skeleton, hundreds of clips) play this way. A source that
+    /// implements <see cref="IClipMatcher"/> picks the clips itself (own clips count as the same container).
     /// </summary>
     public static async Task<IReadOnlyList<ClipRef>> FindClipsAsync(StudioSession session, AssetEntry model, int boneCount, CancellationToken cancellationToken)
     {
@@ -60,6 +61,16 @@ public static class SceneLoader
         if (boneCount <= 0 || session.Source is not IAnimationReader animations)
         {
             return found;
+        }
+
+        if (session.Source is IClipMatcher matcher
+            && await matcher.FindClipsForModelAsync(model, cancellationToken).ConfigureAwait(false) is { } matched)
+        {
+            return matched
+                .Select(item => new ClipRef(item.Entry, item.Clip, item.Own))
+                .OrderByDescending(item => item.SameContainer)
+                .ThenBy(item => item.Clip.Name, StringComparer.OrdinalIgnoreCase)
+                .ToList();
         }
 
         foreach (var entry in session.Index.Entries.Where(entry => entry.Kind == AssetKind.Animation))
@@ -87,7 +98,18 @@ public static class SceneLoader
     /// <summary>A skinned model to wear a clip: the same container first, then the first model with that many bones.</summary>
     public static async Task<LoadedModel?> FindModelForClipAsync(StudioSession session, AssetEntry clipEntry, AnimationClip clip, CancellationToken cancellationToken)
     {
-        if (session.Source is not IModelReader models || !clip.Skeletal || clip.Tracks.Count == 0)
+        if (session.Source is not IModelReader models || !clip.Skeletal)
+        {
+            return null;
+        }
+
+        if (session.Source is IClipMatcher matcher
+            && await matcher.FindModelForClipAsync(clipEntry, cancellationToken).ConfigureAwait(false) is { } wearer)
+        {
+            return wearer.Model is null ? null : await LoadModelAsync(session, wearer.Model, cancellationToken).ConfigureAwait(false);
+        }
+
+        if (clip.Tracks.Count == 0)
         {
             return null;
         }

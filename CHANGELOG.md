@@ -10,6 +10,9 @@
   - Characters (NM40), animations, scripts, navigation meshes and audio are listed and export as raw bytes.
 - PS2 discs: `SYSTEM.CNF` gives the title ID (`SLUS-21716`) and the `ps2` platform.
 - Tests that read the real disc are skipped until `EGAS_SPIDERWICK_PS2` points at your own copy.
+- At World's End on Xbox 360: characters now come with their skeletons, skin weights and animations. Skeletons come from the animskin resources, weights from each entity's bone palettes, and all 2,785 clips decode. They play in the viewer and export with `egas export --format gltf`. A character's own clip sets (for example `jack_an_*` for `jack_bp`) are attached by default, and `--clips matching` adds every clip made on a compatible rig. Across the disc, 690 of 692 skinned entities get a skeleton and weights.
+- Plugins can pair models and clips by bone name instead of bone count (`IClipMatcher`). Clips found this way decode only when played or exported.
+- glTF export: animation translation outputs no longer carry a vertex-buffer target, so files pass the Khronos glTF validator.
 
 ## 0.2.0
 

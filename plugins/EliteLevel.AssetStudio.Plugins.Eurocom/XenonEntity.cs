@@ -6,7 +6,16 @@ namespace EliteLevel.AssetStudio.Plugins.Eurocom;
 public sealed record XenonSubmesh(int Triangles, int VertexBase, int FirstVertex, int VertexCount, int FirstIndex, uint Material);
 
 /// <summary>A decoded Xbox 360 entity: bind-pose geometry with one surface per submesh.</summary>
-public sealed record XenonMesh(Vec3[] Positions, Vec2[] Uvs, int[] Indices, XenonSubmesh[] Submeshes, int BoneCount, string? Note);
+public sealed record XenonMesh(Vec3[] Positions, Vec2[] Uvs, int[] Indices, XenonSubmesh[] Submeshes, int BoneCount, string? Note, XenonEntitySkin? Skin = null);
+
+/// <summary>
+/// Skinning in the entity's own bone order: four influences per vertex (<see cref="Joints"/> and
+/// <see cref="Weights"/>, four entries per vertex, weights summing to 1) and each entity bone's hash, which
+/// names the bone in the skin and in clips.
+/// </summary>
+/// A one-bone entity has no bone table; <see cref="Candidates"/> then lists hashes that may name its bone
+/// (the skin that lists the entity picks the one it has).
+public sealed record XenonEntitySkin(uint[] BoneHashes, byte[] Joints, float[] Weights, uint[]? Candidates = null);
 
 /// <summary>
 /// Xbox 360 entity (mesh) resources. Header: bone count at 0x7C, vertex count at 0x80, index count at 0x84,
@@ -16,6 +25,11 @@ public sealed record XenonMesh(Vec3[] Positions, Vec2[] Uvs, int[] Indices, Xeno
 /// relocation table or right after the indices (the header bounds cover only the first part); half2 UVs sit before the skin streams (8-byte half weights
 /// and 4-byte bone indices) or at the very end of static meshes. Packed normals are not read; the viewer
 /// rebuilds smooth normals.
+/// Skinned entities end with four half-float weights (8 bytes) then four u8 bone indices (4 bytes) per vertex.
+/// A mesh with one part indexes its entity bones directly; with several parts (different part vertex bases)
+/// each part has a palette right after the part records: a u8 count, then that many u8 entity bone indices,
+/// one palette per part in part order. The entity bone table is one 8-byte entry per bone, sorted by hash:
+/// u32 hash, three bytes, then the bone index (0, 1, 2, ... in order). One-bone entities have no table.
 /// </summary>
 public static class XenonEntity
 {
@@ -42,7 +56,7 @@ public static class XenonEntity
         }
 
         var relocationEnd = XenonEdb.RelocationEnd(resource, out var relocationTable);
-        var submeshes = Submeshes(resource, vertexCount, indexCount, Math.Min(relocationTable, 0x400000), out var recordsEnd);
+        var submeshes = Submeshes(resource, vertexCount, indexCount, Math.Min(relocationTable, 0x400000), out var recordsEnd, out var chainEnd);
         var indexStart = FindIndices(resource, submeshes, indexCount, vertexCount, recordsEnd, relocationTable);
         var afterIndices = (indexStart + (indexCount * 2) + 15) & ~15;
         // Static meshes and most skinned ones keep positions right after the relocation table (28 or 40
@@ -92,12 +106,165 @@ public static class XenonEntity
             }
         }
 
-        return new XenonMesh(points, uvs, indices, submeshes, bones, note);
+        XenonEntitySkin? skin = null;
+        if (bones > 0)
+        {
+            try
+            {
+                skin = ReadSkin(resource, vertexCount, bones, submeshes, chainEnd);
+            }
+            catch (InvalidDataException ex)
+            {
+                note = note is null ? "skin weights not read: " + ex.Message : note + "; skin weights not read: " + ex.Message;
+            }
+        }
+
+        return new XenonMesh(points, uvs, indices, submeshes, bones, note, skin);
     }
 
-    private static XenonSubmesh[] Submeshes(ReadOnlySpan<byte> data, int vertexCount, int indexCount, int limit, out int end)
+    /// <summary>Reads the weights, bone indices, part palettes and entity bone table of a skinned entity.</summary>
+    public static XenonEntitySkin ReadSkin(ReadOnlySpan<byte> resource, int vertexCount, int bones, XenonSubmesh[] submeshes, int palettesAt)
+    {
+        var weightsAt = resource.Length - (vertexCount * 12);
+        var indicesAt = resource.Length - (vertexCount * 4);
+        if (weightsAt < 0x90 || bones > 0xFF)
+        {
+            throw new InvalidDataException("the skin streams do not fit");
+        }
+
+        uint[]? candidates = null;
+        uint[] hashes;
+        if (bones == 1)
+        {
+            candidates = SingleBoneCandidates(resource, weightsAt);
+            hashes = [0];
+        }
+        else
+        {
+            hashes = BoneTable(resource, bones, weightsAt);
+        }
+
+        var parts = submeshes.Select(item => item.VertexBase).Distinct().Order().ToArray();
+        byte[][] palettes;
+        if (parts.Length <= 1)
+        {
+            palettes = [Enumerable.Range(0, bones).Select(index => (byte)index).ToArray()];
+            parts = [0];
+        }
+        else
+        {
+            palettes = new byte[parts.Length][];
+            var at = palettesAt;
+            for (var p = 0; p < parts.Length; p++)
+            {
+                if (at >= resource.Length || resource[at] == 0 || resource[at] > bones || at + 1 + resource[at] > resource.Length)
+                {
+                    throw new InvalidDataException("a part bone palette is missing");
+                }
+
+                palettes[p] = resource.Slice(at + 1, resource[at]).ToArray();
+                if (palettes[p].Any(index => index >= bones))
+                {
+                    throw new InvalidDataException("a part bone palette names a bone past the count");
+                }
+
+                at += 1 + resource[at];
+            }
+        }
+
+        var joints = new byte[vertexCount * 4];
+        var weights = new float[vertexCount * 4];
+        var part = 0;
+        for (var v = 0; v < vertexCount; v++)
+        {
+            while (part + 1 < parts.Length && v >= parts[part + 1])
+            {
+                part++;
+            }
+
+            var palette = palettes[part];
+            var total = 0f;
+            for (var k = 0; k < 4; k++)
+            {
+                var weight = (float)BitConverter.UInt16BitsToHalf(XenonEdb.U16(resource, weightsAt + (v * 8) + (k * 2)));
+                var local = resource[indicesAt + (v * 4) + k];
+                // Unused slots hold tiny or negative leftovers; drop them.
+                if (!float.IsFinite(weight) || weight <= 1e-4f || local >= palette.Length)
+                {
+                    weight = 0f;
+                    local = 0;
+                }
+
+                joints[(v * 4) + k] = local < palette.Length ? palette[local] : (byte)0;
+                weights[(v * 4) + k] = weight;
+                total += weight;
+            }
+
+            if (total <= 0f)
+            {
+                var first = resource[indicesAt + (v * 4)];
+                joints[v * 4] = first < palette.Length ? palette[first] : (byte)0;
+                weights[v * 4] = 1f;
+                total = 1f;
+            }
+
+            for (var k = 0; k < 4; k++)
+            {
+                weights[(v * 4) + k] /= total;
+            }
+        }
+
+        return new XenonEntitySkin(hashes, joints, weights, candidates);
+    }
+
+    /// <summary>Entries shaped like a one-entry bone table: eight zero bytes, a hash, three bytes, index 0.</summary>
+    private static uint[] SingleBoneCandidates(ReadOnlySpan<byte> data, int limit)
+    {
+        var found = new List<uint>();
+        for (var at = 0x98; at + 8 <= limit && found.Count < 16; at += 4)
+        {
+            if (data[at + 7] == 0 && data.Slice(at - 8, 8).IndexOfAnyExcept((byte)0) < 0 && XenonEdb.U32(data, at) is var hash and not 0)
+            {
+                found.Add(hash);
+            }
+        }
+
+        return found.ToArray();
+    }
+
+    /// <summary>The entity bone table: <paramref name="bones"/> 8-byte entries with indices 0.. in order and hashes ascending.</summary>
+    private static uint[] BoneTable(ReadOnlySpan<byte> data, int bones, int limit)
+    {
+        for (var at = 0x90; at + (bones * 8) <= limit; at += 4)
+        {
+            if (data[at + 7] != 0 || data[at + 15] != 1)
+            {
+                continue;
+            }
+
+            var hashes = new uint[bones];
+            var ok = true;
+            for (var i = 0; i < bones && ok; i++)
+            {
+                hashes[i] = XenonEdb.U32(data, at + (i * 8));
+                // A few tables list one hash twice (two entity bones for one skin bone).
+                ok = data[at + (i * 8) + 7] == i && hashes[i] != 0 && (i == 0 || hashes[i] >= hashes[i - 1]);
+            }
+
+            if (ok)
+            {
+                return hashes;
+            }
+        }
+
+        throw new InvalidDataException("the entity bone table was not found");
+    }
+
+    private static XenonSubmesh[] Submeshes(ReadOnlySpan<byte> data, int vertexCount, int indexCount, int limit, out int end, out int chainEnd)
     {
         var found = new List<XenonSubmesh>();
+        var ends = new List<int>();
+        chainEnd = 0;
         end = 0x90;
         for (var at = 0x90; at + SubmeshRecord <= limit; at += 4)
         {
@@ -125,6 +292,7 @@ public static class XenonEntity
             count = Math.Min(count, vertexCount - partBase - first);
             end = at + SubmeshRecord;
             found.Add(new XenonSubmesh(triangles, partBase, first, count, firstIndex, material));
+            ends.Add(at + SubmeshRecord);
 
             at += SubmeshRecord - 4;
         }
@@ -146,6 +314,7 @@ public static class XenonEntity
                 {
                     chain.Add(found[i]);
                     covered += found[i].Triangles * 3;
+                    chainEnd = ends[i];
                 }
             }
 

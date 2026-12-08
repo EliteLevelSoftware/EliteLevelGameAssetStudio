@@ -242,12 +242,12 @@ public sealed partial class EurocomSource : IAssetSource, IContainerReader, IMod
         return ValueTask.FromResult(_textures.TryGetValue(entry.Id, out var texture) ? texture : ReadXenonTexture(entry.Id));
     }
 
-    public bool CanReadAnimation(AssetEntry entry) => _clips.ContainsKey(entry.Id);
+    public bool CanReadAnimation(AssetEntry entry) => _clips.ContainsKey(entry.Id) || IsXenonClip(entry.Id);
 
     public ValueTask<IReadOnlyList<AnimationClip>> ReadAnimationsAsync(AssetEntry entry, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        return ValueTask.FromResult<IReadOnlyList<AnimationClip>>([_clips[entry.Id]]);
+        return ValueTask.FromResult<IReadOnlyList<AnimationClip>>([_clips.TryGetValue(entry.Id, out var clip) ? clip : ReadXenonClip(entry)]);
     }
 
     public bool CanReadMap(AssetEntry entry) => _maps.ContainsKey(entry.Id);
