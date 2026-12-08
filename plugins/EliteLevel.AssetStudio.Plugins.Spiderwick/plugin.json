@@ -1,0 +1,20 @@
+{
+  "id": "elitelevel.spiderwick",
+  "name": "The Spiderwick Chronicles (PS2)",
+  "version": "0.1.0",
+  "apiVersion": "0.1",
+  "author": "Elite Level Software",
+  "license": "MIT",
+  "distribution": "first-party",
+  "assembly": "EliteLevel.AssetStudio.Plugins.Spiderwick.dll",
+  "entryType": "EliteLevel.AssetStudio.Plugins.Spiderwick.SpiderwickPlugin",
+  "platforms": ["ps2", "folder"],
+  "detect": [
+    { "kind": "titleId", "platform": "ps2", "match": ["SLUS-21716"], "score": 100 },
+    { "kind": "magic", "glob": "**/WADS/*.ZWD", "offset": 0, "bytes": "53465A43", "score": 60 },
+    { "kind": "magic", "glob": "**/WORLDS/*.PSW", "offset": 0, "bytes": "5A4C4942", "score": 60 }
+  ],
+  "game": "The Spiderwick Chronicles",
+  "engine": "Stormfront Ogre",
+  "capabilities": ["containers", "models", "textures", "maps"]
+}

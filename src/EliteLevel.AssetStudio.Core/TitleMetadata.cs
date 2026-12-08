@@ -1,10 +1,11 @@
 using System.Buffers.Binary;
 using System.Text;
+using System.Text.RegularExpressions;
 
 namespace EliteLevel.AssetStudio.Core;
 
 /// <summary>Plaintext title identifiers. Nothing here decrypts an executable.</summary>
-public static class TitleMetadata
+public static partial class TitleMetadata
 {
     public static string? ReadTitleId(Stream stream, string fileName)
     {
@@ -24,6 +25,11 @@ public static class TitleMetadata
             return ReadXexTitle(stream);
         }
 
+        if (fileName.Equals("SYSTEM.CNF", StringComparison.OrdinalIgnoreCase))
+        {
+            return ReadSystemCnfTitle(stream);
+        }
+
         return null;
     }
 
@@ -37,8 +43,50 @@ public static class TitleMetadata
             return "ps3";
         }
 
+        if (Ps2TitleId().IsMatch(titleId))
+        {
+            return "ps2";
+        }
+
         return null;
     }
+
+    /// <summary>
+    /// A PS2 disc names its boot executable in SYSTEM.CNF: <c>BOOT2 = cdrom0:\SLUS_217.16;1</c>,
+    /// which is title SLUS-21716. PS1 discs use BOOT instead of BOOT2 and are not matched.
+    /// </summary>
+    private static string? ReadSystemCnfTitle(Stream stream)
+    {
+        var length = (int)Math.Min(stream.Length, 4096);
+        var data = new byte[length];
+        stream.ReadExactly(data);
+        foreach (var line in Encoding.ASCII.GetString(data).Split('\n'))
+        {
+            var trimmed = line.Trim();
+            if (!trimmed.StartsWith("BOOT2", StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            var name = trimmed[(trimmed.LastIndexOfAny([':', '\\', '/']) + 1)..];
+            var semicolon = name.IndexOf(';');
+            if (semicolon >= 0)
+            {
+                name = name[..semicolon];
+            }
+
+            var match = Ps2BootName().Match(name);
+            return match.Success ? $"{match.Groups[1].Value.ToUpperInvariant()}-{match.Groups[2].Value}{match.Groups[3].Value}" : null;
+        }
+
+        return null;
+    }
+
+    [GeneratedRegex(@"^([A-Za-z]{4})_(\d{3})\.(\d{2})$")]
+    private static partial Regex Ps2BootName();
+
+    [GeneratedRegex(@"^S[CL][A-Z]{2}-\d{5}$", RegexOptions.IgnoreCase)]
+    private static partial Regex Ps2TitleId();
 
     private static string? ReadSfoTitle(Stream stream)
     {

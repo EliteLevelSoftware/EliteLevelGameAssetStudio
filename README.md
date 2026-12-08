@@ -64,6 +64,7 @@ The Windows installer puts the app and the `egas` command line in `%LocalAppData
 | Pirates of the Caribbean: At World's End | Xbox 360 | disc image or folder | textures, static, skinned and level meshes with diffuse textures; animations are listed, not decoded yet |
 | Pirates of the Caribbean: At World's End | PC | installed game folder | Filelist v5 to v10, EDB v252 meshes, textures, skins and animations |
 | Ice Age 2 | PC | installed game folder | EDB v252 (best effort) |
+| The Spiderwick Chronicles | PS2 | disc image or folder | ZWD archives and PSW worlds; 8-bit and 4-bit textures, textured props, and level geometry with vertex colours; characters, animations and compressed textures are listed, not decoded yet |
 
 <details>
 <summary>What each bundled plugin reads</summary>
@@ -72,8 +73,9 @@ The Windows installer puts the app and the `egas` command line in `%LocalAppData
 | --- | --- |
 | Diablo III (console) | CPK versions 6 and 7 in both byte orders, CoreTOC and Prefetch. `.app` models and `.tex` textures with Xbox 360 tiling, Switch block-linear and PS3 split-stream layouts undone. DXT1/3/5, ARGB8, ARGB1555 and L8. |
 | Eurocom (At World's End) | Filelist packs, EDB resources, SBNK banks, MUSX headers and MJP frames. Textures (DXT1, DXT5, DXN, L8), meshes, skeletons, skinning and animation on PC. Xbox 360 EDBs are big-endian and EDL-compressed. |
+| Spiderwick (PS2) | SFZC/ZLIB wrappers, AWAD archives inside ZWD files, PSW worlds. `pb` textures (PSMT8 with the CSM1 palette order, PSMT4), PSPB props and PSW level geometry from their VIF packets. Asset names stay as hashes. |
 
-Format notes: [Diablo III](docs/formats/diablo3/README.md), [Eurocom](docs/formats/eurocom/README.md), [Eurocom on Xbox 360](docs/formats/eurocom/xbox360.md).
+Format notes: [Diablo III](docs/formats/diablo3/README.md), [Eurocom](docs/formats/eurocom/README.md), [Eurocom on Xbox 360](docs/formats/eurocom/xbox360.md), [Spiderwick](docs/formats/spiderwick/README.md).
 
 </details>
 
@@ -130,6 +132,7 @@ Game Asset Studio mounts images through [EliteLevel Discfolio](https://github.co
 | `EGAS_EUROCOM_AWE_ROOT` | a Pirates of the Caribbean: At World's End PC game folder |
 | `EGAS_EUROCOM_AWE360` | an At World's End Xbox 360 disc image or folder |
 | `EGAS_D3_SOURCES` | Diablo III console images or folders, separated by `;` |
+| `EGAS_SPIDERWICK_PS2` | a The Spiderwick Chronicles PS2 disc image or folder |
 
 To build the Windows installer yourself, see [docs/RELEASING.md](docs/RELEASING.md).
 

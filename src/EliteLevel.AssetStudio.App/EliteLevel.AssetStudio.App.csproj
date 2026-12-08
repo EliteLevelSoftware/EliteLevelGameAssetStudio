@@ -39,6 +39,7 @@
     <ProjectReference Include="..\..\external\EliteLevelDiscfolio\src\EliteLevel.Avalonia\EliteLevel.Avalonia.csproj" />
     <ProjectReference Include="..\..\plugins\EliteLevel.AssetStudio.Plugins.Diablo3\EliteLevel.AssetStudio.Plugins.Diablo3.csproj" ReferenceOutputAssembly="false" />
     <ProjectReference Include="..\..\plugins\EliteLevel.AssetStudio.Plugins.Eurocom\EliteLevel.AssetStudio.Plugins.Eurocom.csproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="..\..\plugins\EliteLevel.AssetStudio.Plugins.Spiderwick\EliteLevel.AssetStudio.Plugins.Spiderwick.csproj" ReferenceOutputAssembly="false" />
   </ItemGroup>
   <Target Name="CopyDiabloPlugin" AfterTargets="Build;Publish">
     <PropertyGroup>
@@ -63,6 +64,18 @@
       <_EuroFiles Include="$(MSBuildThisFileDirectory)..\..\plugins\EliteLevel.AssetStudio.Plugins.Eurocom\THIRD_PARTY_NOTICES" />
     </ItemGroup>
     <Copy SourceFiles="@(_EuroFiles)" DestinationFolder="$(_EuroDest)" SkipUnchangedFiles="true" />
+  </Target>
+  <Target Name="CopySpiderwickPlugin" AfterTargets="Build;Publish">
+    <PropertyGroup>
+      <_SpiderwickDest>$(OutputPath)plugins/elitelevel.spiderwick/</_SpiderwickDest>
+      <_SpiderwickDest Condition="'$(PublishDir)' != ''">$(PublishDir)plugins/elitelevel.spiderwick/</_SpiderwickDest>
+    </PropertyGroup>
+    <ItemGroup>
+      <_SpiderwickFiles Include="$(MSBuildThisFileDirectory)..\..\plugins\EliteLevel.AssetStudio.Plugins.Spiderwick\bin\$(Configuration)\$(TargetFramework)\EliteLevel.AssetStudio.Plugins.Spiderwick.dll" />
+      <_SpiderwickFiles Include="$(MSBuildThisFileDirectory)..\..\plugins\EliteLevel.AssetStudio.Plugins.Spiderwick\plugin.json" />
+      <_SpiderwickFiles Include="$(MSBuildThisFileDirectory)..\..\plugins\EliteLevel.AssetStudio.Plugins.Spiderwick\THIRD_PARTY_NOTICES" />
+    </ItemGroup>
+    <Copy SourceFiles="@(_SpiderwickFiles)" DestinationFolder="$(_SpiderwickDest)" SkipUnchangedFiles="true" />
   </Target>
 
   <!-- Linux packages install the hicolor icons and this desktop file. Windows keeps using ApplicationIcon. -->
