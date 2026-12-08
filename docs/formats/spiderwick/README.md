@@ -84,7 +84,7 @@ Bounds min at 0x30 and max at 0x3C, the embedded `pb` texture offset at 0x58, an
 
 ## PSW worlds
 
-`PSWB` version 0x3C, one level per file. The reader finds every VIF batch with the GIF unpack signature and merges them into one model with vertex colours. A world also embeds `pb` textures, which are listed. The u32 at 0x94 points at a small table of (texture id, offset, 0, 0) records, but it covers only some of the embedded textures (2 of 193 in `GRGARAGE`). The geometry is a DMA chain with no TEX0 register writes. **Unknown:** how world batches pick their textures, and the PSW record layout in general.
+`PSWB` version 0x3C, one level per file. The reader finds every VIF batch with the GIF unpack signature and merges them into one model with vertex colours. A world also embeds `pb` textures, which are listed. Each embedded texture follows a 16-byte record (texture id, offset of the texture, 0, 0); the ids run 0 to N−1 (193 textures in `GRGARAGE`), and the u32 at 0x94 points at the first records. The geometry is reached through DMA `ref` tags and has no TEX0 register writes. **Unknown:** how world batches pick their textures, and the PSW record layout in general.
 
 ## Axes (**verified**)
 
@@ -103,6 +103,8 @@ Version 1. 0x08 points at the name table (u32 count, then (hash, string offset) 
 | `4316D58F` animation | `0009BEC3` | the adat holding the clip it names |
 
 On the disc 247 character meshes and 3,268 clips are linked. A few held items (the slingshot and butterfly net, 24 meshes) have no character record. Each takes the unclaimed aniz in the same archive with the fewest bones that still covers its highest skinned bone, and is named from that rig's clip prefix.
+
+A character plays the clips its own aniz names (the plugin implements the host's clip matcher), so rigs that share a bone count no longer share clips. Some sets reuse another character's clips by name; Simon's lists nine Jared_ clips, for example.
 
 ## aniz skeletons (**verified**)
 

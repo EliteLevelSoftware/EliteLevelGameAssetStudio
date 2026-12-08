@@ -8,7 +8,7 @@
   - All 339 PSPB props open in the viewer and export to glTF with their embedded texture. The reflection pass is dropped.
   - All 20 PSW worlds open as one level model each, with vertex colours (1.5 million triangles in total). Level texture mapping is not decoded yet.
   - All 247 character meshes (NM40) decode with their skeletons (aniz) and skin weights, and 223 have their body and head textures. They open in the viewer with animation playback and export to glTF with the skin and clips.
-  - 3,361 of 3,363 animation clips (adat) decode, with root motion. Characters, skeletons and clips are named and linked through the archive's AMAP table (for example `Simon.nm40` and `Simon_Walk.adat`).
+  - 3,361 of 3,363 animation clips (adat) decode, with root motion. Characters, skeletons and clips are named and linked through the archive's AMAP table (for example `Simon.nm40` and `Simon_Walk.adat`). A character plays only the clips its own skeleton names.
   - Everything is turned from the game's Z-up to Y-up.
   - Scripts, navigation meshes and audio are listed and export as raw bytes.
 - glTF export: vertex colour and float weight buffers carry the vertex-buffer target, so skinned and vertex-coloured files pass the Khronos glTF validator with no issues.
