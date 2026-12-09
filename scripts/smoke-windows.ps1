@@ -1,4 +1,4 @@
-# Installs the branded installer for the current user, checks the layout, runs egas and the app, then uninstalls.
+# Installs the branded installer for the current user, checks the layout, runs egas and the app, then installs to a chosen folder and uninstalls.
 # usage: smoke-windows.ps1 <GameAssetStudio-X.Y.Z-Windows-Setup.exe>
 $ErrorActionPreference = "Stop"
 $installer = $args[0]
@@ -8,6 +8,7 @@ $local = [Environment]::GetFolderPath("LocalApplicationData")
 $programs = [Environment]::GetFolderPath("Programs")
 $destination = Join-Path $local "Programs\EliteLevelSoftware\GameAssetStudio"
 $legacy = Join-Path $local "GameAssetStudio"
+$custom = Join-Path ([IO.Path]::GetTempPath()) "egas-smoke\EliteLevelSoftware\GameAssetStudio"
 $uninstallKey = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\GameAssetStudio"
 if ((Test-Path $destination) -or (Test-Path $legacy)) {
   throw "GameAssetStudio is already installed on this PC. Uninstall it first so the smoke test does not touch it."
@@ -67,12 +68,39 @@ try {
   $run.CloseMainWindow() | Out-Null
   if (-not $run.WaitForExit(10000)) { $run.Kill() }
   Remove-Item Env:EGAS_SETTINGS -ErrorAction SilentlyContinue
+
+  # Change location: replace the default install with one in a chosen folder, then uninstall from there.
+  $proc = Start-Process -FilePath (Join-Path $destination "Update.exe") -ArgumentList "--uninstall", "--silent" -PassThru -Wait
+  if ($proc.ExitCode -ne 0) { throw "uninstall exited $($proc.ExitCode)" }
+  for ($i = 0; $i -lt 20 -and (Test-Path (Join-Path $destination "current")); $i++) { Start-Sleep -Milliseconds 500 }
+  $proc = Start-Process -FilePath $installer -ArgumentList "--silent", "--install-dir", "`"$custom`"" -PassThru -Wait
+  if ($proc.ExitCode -ne 0) { throw "custom-location install exited $($proc.ExitCode)" }
+  Assert-Path (Join-Path $custom "current\GameAssetStudio.exe")
+  Assert-Path (Join-Path $custom "current\egas.exe")
+  Assert-Path (Join-Path $custom "Update.exe")
+  if (Test-Path (Join-Path $destination "current")) { throw "the custom install also wrote the default folder" }
+  if (Test-Path (Join-Path (Split-Path $custom -Parent) ".setup-temp-GameAssetStudio")) { throw "Setup's scratch folder was left behind" }
+  $props = Get-ItemProperty $uninstallKey
+  if ($props.InstallLocation.TrimEnd('\') -ne $custom.TrimEnd('\')) { throw "uninstall key points at $($props.InstallLocation)" }
+  $shell = New-Object -ComObject WScript.Shell
+  $target = Get-ChildItem $programs -Recurse -Filter "EliteLevel Game Asset Studio.lnk" -ErrorAction SilentlyContinue | ForEach-Object { $shell.CreateShortcut($_.FullName).TargetPath }
+  if ($target -notcontains (Join-Path $custom "current\GameAssetStudio.exe")) { throw "the Start Menu shortcut does not point at the custom folder" }
+  $plugins = (& (Join-Path $custom "current\egas.exe") plugins list) -join "`n"
+  if ($plugins -notmatch "elitelevel.spiderwick") { throw "egas in the custom folder did not find the plugins" }
+  $proc = Start-Process -FilePath (Join-Path $custom "Update.exe") -ArgumentList "--uninstall", "--silent" -PassThru -Wait
+  if ($proc.ExitCode -ne 0) { throw "custom-location uninstall exited $($proc.ExitCode)" }
+  for ($i = 0; $i -lt 20 -and (Test-Path (Join-Path $custom "current")); $i++) { Start-Sleep -Milliseconds 500 }
+  if (Test-Path (Join-Path $custom "current")) { throw "uninstall left the custom install behind" }
+  if (Test-Path $uninstallKey) { throw "uninstall left the Installed apps entry" }
   Write-Host "Smoke test passed."
 }
 finally {
   if ($installed) {
-    $update = Join-Path $destination "Update.exe"
-    if (Test-Path $update) { Start-Process -FilePath $update -ArgumentList "--uninstall", "--silent" -Wait | Out-Null }
+    foreach ($root in @($destination, $custom)) {
+      $update = Join-Path $root "Update.exe"
+      if (Test-Path $update) { Start-Process -FilePath $update -ArgumentList "--uninstall", "--silent" -Wait | Out-Null }
+    }
+    if (Test-Path (Split-Path $custom -Parent)) { Remove-Item (Split-Path (Split-Path $custom -Parent) -Parent) -Recurse -Force -ErrorAction SilentlyContinue }
     if (Test-Path $destination) {
       for ($i = 0; $i -lt 8 -and (Test-Path $destination); $i++) {
         try { Remove-Item $destination -Recurse -Force -ErrorAction Stop } catch { Start-Sleep -Milliseconds 500 }

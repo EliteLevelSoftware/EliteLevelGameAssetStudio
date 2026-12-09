@@ -34,7 +34,7 @@ Using Nintendo Switch images? Point **Settings > Switch keys** at your own `prod
 
 Get the installer for your system from the [latest release](https://github.com/EliteLevelSoftware/EliteLevelGameAssetStudio/releases/latest). Every release lists the SHA-256 of each file in `SHA256SUMS.txt` and in the release notes.
 
-**Windows, version 0.3.0:** [GameAssetStudio-0.3.0-Windows-Setup.exe](https://github.com/EliteLevelSoftware/EliteLevelGameAssetStudio/releases/download/v0.3.0/GameAssetStudio-0.3.0-Windows-Setup.exe)
+**Windows, version 0.3.1:** [GameAssetStudio-0.3.0-Windows-Setup.exe](https://github.com/EliteLevelSoftware/EliteLevelGameAssetStudio/releases/download/v0.3.0/GameAssetStudio-0.3.0-Windows-Setup.exe)
 
 SHA-256: `72436d4373f4299a19e6208ca4bece816ccdd55b3b63df9736e114bb83a996c3`
 
@@ -44,7 +44,7 @@ SHA-256: `72436d4373f4299a19e6208ca4bece816ccdd55b3b63df9736e114bb83a996c3`
 | macOS (Apple silicon) | `GameAssetStudio-<version>-macOS-AppleSilicon.pkg` |
 | Linux (x64) | `GameAssetStudio-<version>-Linux-x64.AppImage` |
 
-The Windows installer puts the app and the `egas` command line in `%LocalAppData%\Programs\EliteLevelSoftware\GameAssetStudio`, with no administrator needed. Settings live in `%AppData%\EliteLevelSoftware\GameAssetStudio`. On macOS and Linux the matching Application Support and `.config` folders are used. The macOS package is unsigned and the Linux AppImage is best-effort.
+The Windows installer puts the app and the `egas` command line in `%LocalAppData%\Programs\EliteLevelSoftware\GameAssetStudio`, with no administrator needed. Choose **Change location** in the installer to use another folder or drive, such as `D:\Apps`. The app then goes in `D:\Apps\EliteLevelSoftware\GameAssetStudio`. Settings live in `%AppData%\EliteLevelSoftware\GameAssetStudio`. On macOS and Linux the matching Application Support and `.config` folders are used. The macOS package is unsigned and the Linux AppImage is best-effort.
 
 ## Features
 
@@ -125,7 +125,7 @@ dotnet run --project src/EliteLevel.AssetStudio.App
 dotnet run --project src/EliteLevel.AssetStudio.Cli -- detect path/to/folder
 ```
 
-Game Asset Studio mounts images through [EliteLevel Discfolio](https://github.com/EliteLevelSoftware/EliteLevelDiscfolio)'s core, a git submodule pinned to Discfolio 0.7.1 (see [external](external/README.md)). Tests use synthetic archives. A few tests read a real game and are skipped, with the reason, until you point an environment variable at your own copy:
+Game Asset Studio mounts images through [EliteLevel Discfolio](https://github.com/EliteLevelSoftware/EliteLevelDiscfolio)'s core, a git submodule pinned to Discfolio 0.7.2 (see [external](external/README.md)). Tests use synthetic archives. A few tests read a real game and are skipped, with the reason, until you point an environment variable at your own copy:
 
 | Variable | Points at |
 | --- | --- |
