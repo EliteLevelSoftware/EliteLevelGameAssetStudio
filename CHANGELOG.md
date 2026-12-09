@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.1 - 2026-12-08
+
+- The Windows installer can install to another folder or drive. Choose Change location, pick a folder, and Game Asset Studio is installed in `<folder>\EliteLevelSoftware\GameAssetStudio`. The window shows the full path, and Use default goes back to `%LocalAppData%\Programs\EliteLevelSoftware\GameAssetStudio` (Just me) or `%ProgramFiles%\EliteLevelSoftware\GameAssetStudio` (All users).
+- The installer checks the free space on the drive you chose before it starts. When the drive is too small, the message names the drive, says how much is needed and free, and points to Change location. The window stays open with Try again, so a full C: is no longer a dead end. While installing to another drive, Setup keeps its scratch files on that drive too.
+- The Start Menu shortcut, the Desktop shortcut, the Installed apps entry and uninstall all follow the chosen folder. Settings stay in `%AppData%\EliteLevelSoftware\GameAssetStudio`.
+- For scripts, `--install-dir "<folder>"` installs silently into that exact folder.
+
 ## 0.3.0 - 2026-12-08
 
 - The Spiderwick Chronicles (PS2) plugin. The disc is detected from `SYSTEM.CNF` (SLUS-21716) and its ZWD archives and PSW worlds.

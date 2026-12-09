@@ -1,6 +1,6 @@
 # External
 
-`EliteLevelDiscfolio` is a git submodule of [EliteLevelSoftware/EliteLevelDiscfolio](https://github.com/EliteLevelSoftware/EliteLevelDiscfolio), pinned to the `v0.7.1` release commit `e521963ca8045718ef3de64c2690cafbd666a28a`.
+`EliteLevelDiscfolio` is a git submodule of [EliteLevelSoftware/EliteLevelDiscfolio](https://github.com/EliteLevelSoftware/EliteLevelDiscfolio), pinned to the `v0.7.2` release commit `b2a81a5dcb7279aee29761e1d7107a5863dc81dd`.
 
 The URL is public HTTPS, so a plain clone works with no credentials:
 
